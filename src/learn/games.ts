@@ -6,8 +6,9 @@ import { $, escapeHtml, storage } from "../utils";
 import { pushStep, removeStep } from "../ui/back";
 import * as mic from "../tuner/engine";
 import { detectPitch, freqToMidi } from "../tuner/pitch";
-import { playMidis, stopPluck } from "../tabs/pluck";
+import { playGroups, playMidis, stopPluck } from "../tabs/pluck";
 import { INTERVAL_LONG, pcAt, pcName, pretty, STRING_NAMES, chordPcs, type IntervalName, INTERVALS } from "../theory/music";
+import { earProgression, earHome } from "./ear";
 import { neckSvg, type Mark } from "./neck";
 import { GENERATORS, NATURAL_PCS, pickTarget, type Question, type Target } from "./quiz";
 import type { GameSpec } from "./types";
@@ -402,6 +403,8 @@ function earQ(spec: Extract<GameSpec, { type: "ear" }>): void {
   let right = "";
   let choices: string[] = [];
   let explain = "";
+  let groups: number[][] | null = null;
+  let prompt = "";
   if (spec.mode === "high-low") {
     const a = 52 + Math.floor(Math.random() * 20);
     const r = Math.random();
@@ -418,6 +421,13 @@ function earQ(spec: Extract<GameSpec, { type: "ear" }>): void {
     choices = set.map((x) => INTERVAL_LONG[x]);
     right = INTERVAL_LONG[i];
     explain = `${INTERVAL_LONG[i]}: ${INTERVALS[i].semis} frets apart.`;
+  } else if (spec.mode === "home" || spec.mode === "progression") {
+    const q = spec.mode === "home" ? earHome(Math.random) : earProgression(Math.random, spec.set?.includes("bass") ?? false);
+    groups = q.groups;
+    choices = q.choices;
+    right = q.choices[q.answer];
+    explain = q.explain;
+    prompt = q.prompt;
   } else {
     const set = spec.set ?? ["", "m"];
     const kind = set[Math.floor(Math.random() * set.length)];
@@ -434,12 +444,12 @@ function earQ(spec: Extract<GameSpec, { type: "ear" }>): void {
     right = QUALITY[kind] ?? kind;
     explain = `It was ${right.toLowerCase()}.`;
   }
-  body().innerHTML = `<p class="game-q">${spec.mode === "high-low" ? "Is the second note higher, lower or the same?" : spec.mode === "interval" ? "Which interval is it?" : "Which kind of chord is it?"}</p>
+  body().innerHTML = `<p class="game-q">${prompt ? escapeHtml(prompt) : spec.mode === "high-low" ? "Is the second note higher, lower or the same?" : spec.mode === "interval" ? "Which interval is it?" : "Which kind of chord is it?"}</p>
 <button type="button" class="btn-secondary game-replay">▶ Play again</button>
 <div class="game-choices">${choices.map((c) => `<button type="button" class="game-choice" data-c="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}</div>
 <p class="game-why" hidden></p>`;
   timerBar(null);
-  const play = () => void playMidis(midis, 0.75, together);
+  const play = () => void (groups ? playGroups(groups, 0.95) : playMidis(midis, 0.75, together));
   play();
   body().querySelector(".game-replay")!.addEventListener("click", play);
   let settled = false;

@@ -153,3 +153,15 @@ export async function playMidis(midis: number[], gap = 0.5, together = false): P
   midis.forEach((m, i) => scheduleMidi(ac, m, t0 + (together ? i * 0.025 : i * gap), level));
   return together ? 1.5 : midis.length * gap + 0.8;
 }
+
+/** Play groups of pitches one after another (chords strummed softly, or single notes), `gap` seconds apart. */
+export async function playGroups(groups: number[][], gap = 1): Promise<number> {
+  stopPluck();
+  const ac = await audio();
+  const t0 = ac.currentTime + 0.03;
+  groups.forEach((g, k) => {
+    const level = g.length > 1 ? 0.75 / Math.sqrt(g.length) : 0.6;
+    g.forEach((m, i) => scheduleMidi(ac, m, t0 + k * gap + i * 0.025, level));
+  });
+  return groups.length * gap + 0.8;
+}

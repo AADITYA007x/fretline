@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { allLessons, COURSE } from "../../src/learn/course";
 import { GENERATORS } from "../../src/learn/quiz";
 import { pickTarget } from "../../src/learn/quiz";
-import { chordNotes, fromBook, intervalBetween, keySignature, parseNote, pcAt, pcName, pcOf, relativeMinor, scale, shapeFits, withCapo } from "../../src/theory/music";
+import { bassOf, chordNotes, fromBook, intervalBetween, keySignature, parseNote, pcAt, pcName, pcOf, relativeMinor, scale, shapeFits, withCapo } from "../../src/theory/music";
 
 function seeded(seed: number) {
   let s = seed;
@@ -51,7 +51,13 @@ describe("the course", () => {
   it("every chord box holds only its chord's notes", () => {
     for (const { lesson } of all)
       for (const b of lesson.read)
-        if (typeof b === "object" && "chords" in b) for (const c of b.chords) expect(shapeFits(fromBook(c.frets), c.name), `${lesson.id} ${c.name}`).toBe(true);
+        if (typeof b === "object" && "chords" in b) for (const c of b.chords) {
+            // a slash chord: the chord's notes, with that bass at the bottom
+            const [name, bass] = c.name.split("/");
+            const frets = fromBook(c.frets);
+            expect(shapeFits(frets, name), `${lesson.id} ${c.name}`).toBe(true);
+            if (bass) expect(pcName(bassOf(frets)!).split("/")).toContain(bass);
+          }
   });
 
   it("checks use real generators and sensible numbers", () => {
@@ -133,6 +139,44 @@ describe("note games", () => {
       expect([0, 2, 4, 5, 7, 9, 11]).toContain(t.pc);
       expect(t.f).toBeLessThanOrEqual(12);
       expect(t.pc).toBe(pcAt(t.s, t.f));
+    }
+  });
+});
+
+describe("ear questions", async () => {
+  const ear = await import("../../src/learn/ear");
+  const m = await import("../../src/theory/music");
+  it("the home note is the key's note 1, after chords from that key", () => {
+    const rng = seeded(3);
+    for (let i = 0; i < 300; i++) {
+      const q = ear.earHome(rng);
+      const key = /note 1 of (\S+) major/.exec(q.explain)![1].replace("♭", "b").replace("♯", "#");
+      const notes = q.groups.slice(-3).map((g) => g[0]);
+      expect(notes[q.answer] % 12).toBe(m.pcOf(m.parseNote(key)));
+      // the others aren't home
+      notes.forEach((n, k) => k !== q.answer && expect(n % 12).not.toBe(m.pcOf(m.parseNote(key))));
+      const chords = q.groups.slice(0, -3);
+      expect(chords.length).toBeGreaterThanOrEqual(4);
+      const scalePcs = m.scale(key, "major").map((n) => m.pcOf(m.parseNote(n)));
+      for (const c of chords) for (const n of c) expect(scalePcs).toContain(n % 12);
+    }
+  });
+
+  it("progressions: the right numbers make the chords played", () => {
+    const rng = seeded(9);
+    for (let i = 0; i < 300; i++) {
+      for (const bass of [false, true]) {
+        const q = ear.earProgression(rng, bass);
+        expect(new Set(q.choices).size).toBe(4);
+        const key = /in (\S+) major/.exec(q.prompt)![1].replace("♭", "b").replace("♯", "#");
+        const nums = q.choices[q.answer].split("–").map(Number);
+        const chords = m.progression(key, nums);
+        q.groups.forEach((g, k) => {
+          const pcs = m.chordPcs(chords[k]);
+          expect(g[0] % 12).toBe(pcs[0]); // the bass is the root
+          if (!bass) expect(g.map((n) => n % 12).sort()).toEqual([...pcs].sort());
+        });
+      }
     }
   });
 });

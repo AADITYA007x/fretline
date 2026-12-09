@@ -33,7 +33,7 @@ export type GameSpec =
   | { type: "name-fret"; strings: number[]; to: number; naturals?: boolean; count: number; pass: number; seconds: number }
   | { type: "find-all"; strings: number[]; to: number; naturals?: boolean; rounds: number; seconds: number }
   | { type: "play-note"; strings: number[]; to: number; naturals?: boolean; count: number; pass: number; seconds: number }
-  | { type: "ear"; mode: "high-low" | "interval" | "quality"; set?: string[]; count: number; pass: number };
+  | { type: "ear"; mode: "high-low" | "interval" | "quality" | "home" | "progression"; set?: string[]; count: number; pass: number };
 
 export interface Lesson {
   id: string;

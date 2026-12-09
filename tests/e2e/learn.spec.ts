@@ -201,12 +201,42 @@ test("Learn: a week later, a one-time re-check", async ({ page }, info) => {
   await expect(page.locator(".ll-done")).toHaveCount(0);
 });
 
-test("Learn: coming modules and the map", async ({ page }, info) => {
+test("Learn: every module is written; chords, CAGED, keys and ear modules; the map", async ({ page }, info) => {
   await openLearn(page);
+  for (const [id, title, n] of [["m4", "How chords are built", 9], ["m5", "Chords anywhere", 11], ["m6", "Keys and chord families", 7], ["m7", "Chords by ear", 9]] as const) {
+    await page.click(`.mod-card[data-module="${id}"]`);
+    await expect(page.locator(".lm-head h1")).toHaveText(title);
+    await expect(page.locator(".li-card")).toHaveCount(n);
+    await back(page);
+    await expect(page.locator(".lh-head h1")).toHaveText("Learn");
+  }
   await page.click('.mod-card[data-module="m5"]');
-  await expect(page.locator(".lm-soon")).toHaveCount(4);
+  await page.click('.li-card[data-lesson="m5-caged-c"]');
+  await expect(page.locator(".lc.read .neck")).toHaveCount(5);
+  await shot(page, "60-learn-caged", info.project.name);
   await back(page);
-  await expect(page.locator(".lh-head h1")).toHaveText("Learn");
+  await back(page);
+
+  // the ear games that play several sounds
+  await page.click('.mod-card[data-module="m7"]');
+  await page.click('.li-card[data-lesson="m7-home"]');
+  await page.click('[data-act="check"]');
+  await expect(page.locator(".game-choice")).toHaveCount(3);
+  await page.locator(".game-choice").first().click();
+  await expect(page.locator(".game-why")).toContainText("Home was");
+  await page.click("#game-close");
+  await back(page);
+  await page.click('.li-card[data-lesson="m7-prog-game"]');
+  await page.click('[data-act="check"]');
+  await expect(page.locator(".game-q")).toContainText("major. Which numbers?");
+  await expect(page.locator(".game-choice")).toHaveCount(4);
+  await page.locator(".game-choice").first().click();
+  await expect(page.locator(".game-why")).toContainText(" in ");
+  await shot(page, "61-learn-progression", info.project.name);
+  await page.click("#game-close");
+  await back(page);
+  await back(page);
+
   await page.click('.mod-card[data-module="m8"]');
   await expect(page.locator(".door")).toHaveCount(10);
   await shot(page, "59-learn-doors", info.project.name);

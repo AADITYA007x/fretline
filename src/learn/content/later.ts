@@ -1,47 +1,5 @@
-// Modules still being written (shown with their chapters, marked as coming
-// in an update) and the last module: a map of what comes after, with
-// nothing taught.
+// The last module: a map of what comes after the course, with nothing taught.
 import type { Module } from "../types";
-
-export const M4: Module = {
-  id: "m4",
-  n: 4,
-  title: "How chords are built",
-  tagline: "Why a chord is that chord",
-  hue: 350,
-  chapters: [],
-  soon: { chapters: ["Triads: 1 3 5", "Hearing major, minor and 7", "Your open chords, decoded", "7ths and colour chords (sus, add9)"] },
-};
-
-export const M5: Module = {
-  id: "m5",
-  n: 5,
-  title: "Chords anywhere",
-  tagline: "Any chord, in five places on the neck",
-  hue: 60,
-  chapters: [],
-  soon: { chapters: ["Barre chords (E and A shapes)", "CAGED: the five shapes", "Small triads on the top strings", "Power chords and slash chords"] },
-};
-
-export const M6: Module = {
-  id: "m6",
-  n: 6,
-  title: "Keys and chord families",
-  tagline: "Which chords belong together, and their numbers",
-  hue: 190,
-  chapters: [],
-  soon: { chapters: ["The seven chords of a key", "Numbers and common progressions", "Capo and changing key", "Your own songs, in numbers"] },
-};
-
-export const M7: Module = {
-  id: "m7",
-  n: 7,
-  title: "Chords by ear",
-  tagline: "Work out the chords of a song yourself",
-  hue: 110,
-  chapters: [],
-  soon: { chapters: ["Finding the key", "Following the bass", "Bass + major/minor = the chord", "Real songs"] },
-};
 
 export const M8: Module = {
   id: "m8",

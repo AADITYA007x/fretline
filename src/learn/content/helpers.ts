@@ -1,6 +1,6 @@
 // Diagram marks made from the music engine, so pictures can't disagree
 // with the facts.
-import { cagedShape, chordPcs, DEGREE, INTERVALS, midiAt, parseNote, pcAt, pcName, pcOf, positionsOf, pretty, SCALES, scaleBox, type CagedName, type ScaleName } from "../../theory/music";
+import { cagedShape, chordPcs, DEGREE, inversionName, triadShapes, INTERVALS, midiAt, parseNote, pcAt, pcName, pcOf, positionsOf, pretty, SCALES, scaleBox, type CagedName, type ScaleName } from "../../theory/music";
 import type { Mark } from "../neck";
 
 const short = (pc: number) => pretty(pcName(pc).split("/")[0]);
@@ -85,4 +85,18 @@ export function midisOf(notes: string[], octave = 4): number[] {
 export function chordMidis(symbol: string, octave = 3): number[] {
   const pcs = chordPcs(symbol);
   return midisOf(pcs.map((pc) => pcName(pc).split("/")[0]), octave);
+}
+
+/** The small three-string shapes of a triad on G B e (up to fret 12), as marks, and their inversions. */
+export function triadMarks(symbol: string, maxFret = 12): { marks: Mark[]; shapes: { frets: number[]; inversion: string }[] } {
+  const shapes = triadShapes(symbol, [3, 2, 1], maxFret).filter((t) => Math.max(...t.frets) <= maxFret);
+  const root = chordPcs(symbol)[0];
+  const marks: Mark[] = [];
+  for (const t of shapes)
+    t.frets.forEach((f, i) => {
+      const s = 3 - i;
+      if (marks.some((m) => m.s === s && m.f === f)) return;
+      marks.push({ s, f, label: short(pcAt(s, f)), role: pcAt(s, f) === root ? "root" : "tone" });
+    });
+  return { marks, shapes: shapes.map((t) => ({ frets: t.frets, inversion: inversionName(symbol, t.bass) })) };
 }
