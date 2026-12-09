@@ -15,6 +15,7 @@ import { initUpdate } from "./ui/update";
 import { initTuner, stopTuner } from "./tuner/ui";
 import { initMetronome } from "./tuner/metronome";
 import { initLessons } from "./lessons/ui";
+import { initLearn } from "./learn/ui";
 
 initBack();
 initSheets();
@@ -26,6 +27,7 @@ initMenu();
 initTuner();
 initMetronome();
 initLessons();
+initLearn();
 initNav(); // after the tuner, so it hears which section opens first
 initUpdate();
 initSync();

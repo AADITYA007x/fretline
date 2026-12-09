@@ -1,4 +1,4 @@
-// The two sections (Lessons, Tuner) and the tab bar.
+// The sections (Lessons, Learn, Tuner) and the tab bar.
 import { bus, type ViewId } from "../state";
 import { $, storage } from "../utils";
 import { pushStep, removeStep } from "./back";
@@ -13,14 +13,14 @@ export function currentView(): ViewId {
 export function showView(view: ViewId, remember = true): void {
   const previous = current;
   current = view;
-  for (const id of ["lessons", "tuner"] as const) $(`view-${id}`).hidden = id !== view;
+  for (const id of ["lessons", "learn", "tuner"] as const) $(`view-${id}`).hidden = id !== view;
   document.querySelectorAll<HTMLElement>(".tab").forEach((t) => {
     if (t.dataset.view === view) t.setAttribute("aria-current", "page");
     else t.removeAttribute("aria-current");
   });
   if (remember) storage.set(KEY, view);
-  // Back from Lessons returns to the tuner (the home section for now).
-  if (view === "lessons" && previous !== "lessons") pushStep("view", () => showView("tuner"));
+  // Back from Lessons or Learn returns to the tuner (the home section for now).
+  if (view !== "tuner" && previous !== view) pushStep("view", () => showView("tuner"));
   if (view === "tuner") removeStep("view");
   bus.emit("viewchange", view);
 }
@@ -30,6 +30,6 @@ export function initNav(): void {
     t.addEventListener("click", () => showView(t.dataset.view as ViewId)),
   );
   const saved = storage.get<ViewId>(KEY, "tuner");
-  current = saved === "lessons" ? "tuner" : saved; // so Lessons gets its back step
+  current = saved !== "tuner" ? "tuner" : saved; // so Lessons / Learn get their back step
   showView(saved);
 }

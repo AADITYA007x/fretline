@@ -3,6 +3,7 @@
 import { bus } from "../state";
 import { storage } from "../utils";
 import { midiToName, noteToMidi } from "./pitch";
+import { learnState, onLearnChange, setLearnState, type LearnState } from "../learn/progress";
 
 export type InstrumentId = "guitar" | "bass" | "ukulele";
 
@@ -68,15 +69,19 @@ function changed(): void {
   bus.emit("localchange", { kind: "settings" });
 }
 
+// Learn progress travels with the settings.
+onLearnChange(changed);
+
 /** What's synced to the account: your tunings, songs and reference pitch. */
 export interface SettingsData {
   custom: Tuning[];
   songs: SongTuning[];
   a4: number;
+  learn?: LearnState;
 }
 
 export function settingsData(): SettingsData & { updatedAt: number } {
-  return { custom: customTunings(), songs: songTunings(), a4: getA4(), updatedAt: storage.get<number>(KEYS.updated, 0) };
+  return { custom: customTunings(), songs: songTunings(), a4: getA4(), learn: learnState(), updatedAt: storage.get<number>(KEYS.updated, 0) };
 }
 
 /** Settings from the account: take them when newer than ours. */
@@ -85,6 +90,7 @@ export function mergeRemoteSettings(data: Partial<SettingsData>, updatedAt: numb
   if (Array.isArray(data.custom)) storage.set(KEYS.custom, data.custom.filter((t) => t && Array.isArray(t.strings)));
   if (Array.isArray(data.songs)) storage.set(KEYS.songs, data.songs);
   if (typeof data.a4 === "number") storage.set(KEYS.a4, data.a4);
+  if (data.learn && typeof data.learn === "object") setLearnState(data.learn);
   storage.set(KEYS.updated, updatedAt);
   return true;
 }

@@ -3,7 +3,7 @@ import { createEmitter } from "./utils";
 
 export type SyncStatus = "off" | "syncing" | "ok" | "offline" | "setup-needed" | "error";
 
-export type ViewId = "lessons" | "tuner";
+export type ViewId = "lessons" | "learn" | "tuner";
 
 /** App-wide events. Modules subscribe instead of importing each other. */
 export const bus = createEmitter<{

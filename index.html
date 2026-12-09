@@ -237,6 +237,10 @@
           <p class="pr-hint muted">Below 0.5× you hear Fretline's own pluck (clear, one note at a time); from 0.5× the video's sound. Fingers are a suggestion: the video's tab doesn't say which. Listen to me: in 1 by 1 it plays a note and waits until it hears you play it; at every other speed it plays a bit (about half a bar), goes quiet, and you play it back. Notes turn green when heard; tap the note to skip one. No earphones needed.</p>
         </section>
 
+        <section id="view-learn" class="view" hidden>
+          <div id="learn-root"></div>
+        </section>
+
         <section id="view-tuner" class="view">
           <div class="tuner-head">
             <button id="tuning-btn" class="tuning-btn" aria-haspopup="dialog">
@@ -309,12 +313,30 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="11" rx="2" /><path d="M10 8.5l4 2.5-4 2.5z" /><path d="M3 20h18" /></svg>
           <span>Lessons</span>
         </button>
+        <button class="tab" data-view="learn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4z" /><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5" /><path d="M21 8v6" /></svg>
+          <span>Learn</span>
+        </button>
         <button class="tab" data-view="tuner">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18a8 8 0 1 1 14 0" /><path d="M12 18l3.5-6" /></svg>
           <span>Tuner</span>
         </button>
       </nav>
     </div>
+
+    <section id="learn-game" class="learn-game" role="dialog" aria-label="Check" hidden>
+      <header class="game-head">
+        <button id="game-close" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <div class="game-head-text">
+          <h2 id="game-title" class="game-title">Check</h2>
+          <p class="muted"><span id="game-count"></span> <span id="game-score"></span></p>
+        </div>
+      </header>
+      <div id="game-timer" class="game-timer" hidden><i></i></div>
+      <div id="game-body" class="game-body"></div>
+    </section>
 
     <!-- Bottom sheets -->
     <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>

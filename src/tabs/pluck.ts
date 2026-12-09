@@ -131,3 +131,25 @@ export async function playColumn(notes: TabNote[], capo = 0): Promise<void> {
   const ac = await audio();
   scheduleColumn(ac, notes, capo, ac.currentTime + 0.02);
 }
+
+/** A pitch (MIDI number) with the pluck sound, at `when` on the audio clock. */
+export function scheduleMidi(ac: AudioContext, midi: number, when: number, level = 0.6): void {
+  const src = ac.createBufferSource();
+  src.buffer = pluckBuffer(ac, 440 * Math.pow(2, (midi - 69) / 12));
+  const gain = ac.createGain();
+  gain.gain.value = level;
+  src.connect(gain).connect(ac.destination);
+  src.onended = () => (playing = playing.filter((p) => p.src !== src));
+  playing.push({ src, gain });
+  src.start(Math.max(ac.currentTime, when));
+}
+
+/** Play pitches one after another (`gap` seconds apart), or together (a soft strum). */
+export async function playMidis(midis: number[], gap = 0.5, together = false): Promise<number> {
+  stopPluck();
+  const ac = await audio();
+  const t0 = ac.currentTime + 0.03;
+  const level = together ? 0.75 / Math.sqrt(midis.length) : 0.6;
+  midis.forEach((m, i) => scheduleMidi(ac, m, t0 + (together ? i * 0.025 : i * gap), level));
+  return together ? 1.5 : midis.length * gap + 0.8;
+}
