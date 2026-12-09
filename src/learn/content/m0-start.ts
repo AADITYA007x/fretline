@@ -92,7 +92,7 @@ export const M0: Module = {
             "Check with the tuner at the end and see how close you got.",
           ],
           mistakes: ["Turning while the note has stopped ringing: pluck again first.", "Using fret 5 on the G string: it's fret 4."],
-          tick: "After tuning by ear, every string is within about 10 cents (a bar or two) on the tuner.",
+          tick: "After tuning by ear, every string is within about 10 cents on the tuner (close to green).",
           watch: { q: "tune guitar by ear 5th fret method" },
         },
       ],
