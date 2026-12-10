@@ -326,6 +326,8 @@ export const M0: Module = {
           read: [
             { table: [["Time", "What"], ["5 min", "Warm-up (the Warm-up button on the Learn page: notes and ears)"], ["5–10 min", "Today's lesson: read, then the exercise"], ["5 min", "Speed helper on the lesson's exercise"], ["5 min", "Use it in a song you're learning"]] },
             "Tick a lesson only when its \"Tick only if\" is really true. A week later it comes back once as a quick check.",
+            { memorize: "Boxes like this one hold what you should know by heart. Come back to them until you can say them without looking." },
+            { note: "Boxes like this one are worth writing in your own notebook and reading again later. You don't need them by heart yet." },
           ],
           steps: ["Decide when in your day you'll do this (e.g. before your normal playing)."],
           tick: "You've done the routine 3 days in a row.",

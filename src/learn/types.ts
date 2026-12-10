@@ -11,7 +11,13 @@ export type Block =
   | { notes: string[]; caption?: string; mark?: number[] }
   | { table: string[][] }
   | { tip: string }
-  | { tool: "notegen"; note: string }
+  /** Must know by heart (you'll use it constantly). */
+  | { memorize: string; items?: string[] }
+  /** Worth writing in your own notes and coming back to; no need to learn by heart yet. */
+  | { note: string; items?: string[] }
+  /** A worked example, step by step. */
+  | { example: string; lines: string[] }
+  | { tool: "notegen"; hint: string }
   | { listen: { label: string; midis: number[]; together?: boolean; gap?: number }[] };
 
 /** The speed helper's preset for a lesson. */

@@ -58,7 +58,10 @@ function blocksHtml(blocks: Block[]): string {
       out.push(`<figure class="ln-fig"><div class="ln-notes">${b.notes.map((n, i) => `<span class="${b.mark?.includes(i) ? "hl" : ""}">${escapeHtml(n)}</span>`).join("")}</div>${b.caption ? `<figcaption>${inline(b.caption)}</figcaption>` : ""}</figure>`);
     else if ("table" in b) out.push(`<div class="ln-table-wrap"><table class="ln-table"><thead><tr>${b.table[0].map((h) => `<th>${inline(h)}</th>`).join("")}</tr></thead><tbody>${b.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
     else if ("tip" in b) out.push(`<p class="ln-tip">${inline(b.tip)}</p>`);
-    else if ("tool" in b) out.push(`<button type="button" class="tool-card" data-tool="${b.tool}"><span class="tool-icon" aria-hidden="true">♪</span><span class="tool-text"><b>Open the note generator</b><span class="muted">${inline(b.note)}</span></span></button>`);
+    else if ("memorize" in b) out.push(`<aside class="ln-key mem"><span class="ln-tag">Memorize</span><p>${inline(b.memorize)}</p>${b.items ? `<ul>${b.items.map((i) => `<li>${inline(i)}</li>`).join("")}</ul>` : ""}</aside>`);
+    else if ("note" in b) out.push(`<aside class="ln-key take"><span class="ln-tag">Take note</span><p>${inline(b.note)}</p>${b.items ? `<ul>${b.items.map((i) => `<li>${inline(i)}</li>`).join("")}</ul>` : ""}</aside>`);
+    else if ("example" in b) out.push(`<aside class="ln-ex"><span class="ln-tag">Worked example</span><p><b>${inline(b.example)}</b></p><ol>${b.lines.map((l) => `<li>${inline(l)}</li>`).join("")}</ol></aside>`);
+    else if ("tool" in b) out.push(`<button type="button" class="tool-card" data-tool="${b.tool}"><span class="tool-icon" aria-hidden="true">♪</span><span class="tool-text"><b>Open the note generator</b><span class="muted">${inline(b.hint)}</span></span></button>`);
     else if ("listen" in b) {
       const k = listens.length;
       listens.push(b);
@@ -97,6 +100,7 @@ function kindIcons(l: Lesson): string {
   if (l.check) parts.push(`<span class="li-kind app" title="The app checks you">${checkLabel(l.check)}</span>`);
   else parts.push(`<span class="li-kind self" title="You tick it honestly">Self-check</span>`);
   if (l.trainer) parts.push(`<span class="li-kind">Speed helper</span>`);
+  if (l.read.some((b) => typeof b === "object" && "memorize" in b)) parts.push(`<span class="li-kind mem">Memorize</span>`);
   if (l.watch) parts.push(`<span class="li-kind">Video</span>`);
   return parts.join("");
 }
@@ -145,6 +149,7 @@ function renderHome(): void {
     <span><b>${streak}</b> day${streak === 1 ? "" : "s"} in a row</span>
     <span><b>${due.length}</b> review${due.length === 1 ? "" : "s"} due</span>
   </div>
+  <p class="lh-legend"><span class="ln-tag-inline mem">Memorize</span> learn it by heart: you'll use it all the time · <span class="ln-tag-inline take">Take note</span> write it in your notes and come back to it</p>
   ${
     next
       ? `<button type="button" class="lh-next" data-lesson="${next.lesson.id}" style="--hue:${next.module.hue}">

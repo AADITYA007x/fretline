@@ -3744,3 +3744,97 @@ html.in-game .tabbar {
 .ng-how {
   font-size: 14px;
 }
+
+/* Memorize / Take note / Worked example */
+.ln-key,
+.ln-ex {
+  position: relative;
+  margin: 6px 0 14px;
+  padding: 22px 14px 12px;
+  border-radius: 14px;
+}
+
+.ln-key p,
+.ln-ex p {
+  margin: 0 0 6px !important;
+}
+
+.ln-key ul,
+.ln-ex ol {
+  margin: 4px 0 0 !important;
+}
+
+.ln-tag {
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ln-key.mem {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1.5px solid var(--accent);
+}
+
+.ln-key.mem .ln-tag {
+  background: var(--accent);
+  color: #1b130d;
+}
+
+.ln-key.take {
+  background: color-mix(in srgb, #7fb6ef 10%, transparent);
+  border: 1.5px dashed #7fb6ef;
+}
+
+.ln-key.take .ln-tag {
+  background: #7fb6ef;
+  color: #0e1a26;
+}
+
+.ln-ex {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--bone-faint);
+}
+
+.ln-ex .ln-tag {
+  background: var(--bone-dim);
+  color: #1b130d;
+}
+
+.li-kind.mem {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent-bright);
+}
+
+.lh-legend {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bone-dim);
+  line-height: 1.8;
+}
+
+.ln-tag-inline {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 700 10.5px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ln-tag-inline.mem {
+  background: var(--accent);
+  color: #1b130d;
+}
+
+.ln-tag-inline.take {
+  background: #7fb6ef;
+  color: #0e1a26;
+}
+
+.ln-key > p:first-of-type {
+  font-weight: 650;
+}

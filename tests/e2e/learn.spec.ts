@@ -298,3 +298,16 @@ test("Learn: note generator with sharps only or flats only", async ({ page }) =>
     for (const n of names) expect(n).not.toContain(bad);
   }
 });
+
+test("Learn: Memorize, Take note and worked examples show in lessons", async ({ page }, info) => {
+  await openLearn(page);
+  await expect(page.locator(".lh-legend")).toContainText("Memorize");
+  await page.click('.mod-card[data-module="m3"]');
+  await expect(page.locator('.li-card[data-lesson="m3-formula"] .li-kind.mem')).toBeVisible();
+  await page.click('.li-card[data-lesson="m3-formula"]');
+  await expect(page.locator(".ln-key.mem")).toHaveCount(1);
+  await expect(page.locator(".ln-key.take")).toHaveCount(1);
+  await expect(page.locator(".ln-ex")).toHaveCount(3);
+  await page.locator(".ln-key.mem").scrollIntoViewIfNeeded();
+  await shot(page, "63-learn-memorize", info.project.name);
+});
