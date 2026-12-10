@@ -21,6 +21,7 @@ export const M2: Module = {
             "The **beat** is the steady pulse you'd nod your head or tap your foot to.",
             "**Tempo** is how fast the beats come, in **BPM** (beats per minute). Slow ballads are often 60–80, pop songs 90–130.",
             "Fretline's metronome has a **Tap** button: tap along with a song 6–8 times and it shows the BPM.",
+            { memorize: "BPM = beats per minute. 60 BPM = one beat a second; 120 BPM = two a second." },
           ],
           steps: [
             "Play a song you like (any player). Tap your foot to it.",
@@ -42,6 +43,7 @@ export const M2: Module = {
             { table: [["Sign", "Count", "Feels like"], ["4/4", "1 2 3 4", "Most pop and rock"], ["3/4", "1 2 3", "A waltz"], ["6/8", "1 2 3 4 5 6", "Two big swaying beats (1 … 4 …), each split in three"]] },
             "The **top number** is how many beats are in a bar. The bottom number says what kind of note gets one beat (4 = a quarter note, 8 = an eighth note).",
             "Beat 1 is usually the strongest. Chords most often change on beat 1.",
+            { memorize: "Time signature: top number = beats per bar. 4/4 = 4 beats (most songs), 3/4 = 3 beats." },
           ],
           steps: [
             "Set the metronome to 4/4, 80 BPM. Count \"1 2 3 4\", louder on 1.",
@@ -67,6 +69,7 @@ export const M2: Module = {
           read: [
             { table: [["Note", "Lasts (in 4/4)", "Count"], ["Whole", "4 beats", "1 2 3 4"], ["Half", "2 beats", "1 2, 3 4"], ["Quarter", "1 beat", "1, 2, 3, 4"]] },
             "A **rest** is the same length of silence: stop the string with your palm or fingers.",
+            { memorize: "In 4/4: whole = 4 beats, half = 2, quarter = 1, eighth = ½, sixteenth = ¼." },
           ],
           steps: [
             "Click at 70 BPM. Play the open A on beat 1 and let it ring for 4 beats (whole notes). 4 bars.",
@@ -86,6 +89,7 @@ export const M2: Module = {
           read: [
             "**Eighth note** = half a beat. Count **\"1 and 2 and 3 and 4 and\"** (often written 1 & 2 & 3 & 4 &).",
             "Numbers on the click, \"and\" exactly halfway.",
+            { memorize: "Counting: quarters \"1 2 3 4\" · eighths \"1 and 2 and\" · sixteenths \"1 e and a\" · triplets \"1 trip-let\"." },
           ],
           steps: [
             "Click at 60 with the ½ (in-between) clicks on.",
