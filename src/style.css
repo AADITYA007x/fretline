@@ -3838,3 +3838,38 @@ html.in-game .tabbar {
 .ln-key > p:first-of-type {
   font-weight: 650;
 }
+
+.ll-end {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ll-end .ll-nextlesson {
+  flex: 1;
+}
+
+.ll-yt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, #e56b6b 55%, transparent);
+  color: #f19a9a;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ll-yt-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 16px;
+  border-radius: 4px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 9px;
+}

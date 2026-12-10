@@ -249,3 +249,12 @@ describe("note generator", async () => {
   });
 });
 const m2 = await import("../../src/theory/music");
+
+describe("YouTube searches", async () => {
+  const { YT } = await import("../../src/learn/content/youtube");
+  it("every lesson has its own search, and none is left over", () => {
+    const ids = allLessons().map((x) => x.lesson.id);
+    for (const id of ids) expect(YT[id], id).toBeTruthy();
+    for (const k of Object.keys(YT)) expect(ids, k).toContain(k);
+  });
+});

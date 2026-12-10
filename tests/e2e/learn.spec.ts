@@ -311,3 +311,14 @@ test("Learn: Memorize, Take note and worked examples show in lessons", async ({ 
   await page.locator(".ln-key.mem").scrollIntoViewIfNeeded();
   await shot(page, "63-learn-memorize", info.project.name);
 });
+
+test("Learn: a YouTube search button beside Next", async ({ page }, info) => {
+  await openLearn(page);
+  await page.click('.mod-card[data-module="m3"]');
+  await page.click('.li-card[data-lesson="m3-formula"]');
+  const yt = page.locator(".ll-end .ll-yt");
+  await expect(yt).toHaveAttribute("href", /youtube\.com\/results\?search_query=major%20scale%20formula/);
+  await expect(page.locator(".ll-end .ll-nextlesson")).toBeVisible();
+  await yt.scrollIntoViewIfNeeded();
+  await shot(page, "64-learn-yt", info.project.name);
+});

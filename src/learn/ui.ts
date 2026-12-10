@@ -8,6 +8,7 @@ import { playMidis } from "../tabs/pluck";
 import { chordBoxSvg } from "../tabs/chords";
 import { fromBook, pretty } from "../theory/music";
 import { allLessons, COURSE, findLesson, findModule, type Located } from "./course";
+import { YT } from "./content/youtube";
 import { closeGame, initGames, openGame } from "./games";
 import { neckSvg } from "./neck";
 import { dueReviews, isDone, learnState, learnStreak, markActive, reviewDue, reviewResult, setDone, stepsDone, toggleStep } from "./progress";
@@ -255,7 +256,10 @@ function renderLesson(id: string): void {
     ${done ? `<button type="button" class="btn-ghost" data-act="untick">Un-tick</button>` : l.check ? "" : `<button type="button" class="btn-primary" data-act="tick">I can do this: tick it</button>`}`,
   )}
   ${l.stuck ? card("stuck", "Stuck?", `<p>${inline(l.stuck)}</p>`) : ""}
-  ${nextOne ? `<button type="button" class="ll-nextlesson" data-lesson="${nextOne.lesson.id}">Next: ${escapeHtml(nextOne.lesson.title)} ›</button>` : ""}
+  <div class="ll-end">
+    <a class="ll-yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(YT[id] ?? l.watch?.q ?? l.title + " guitar")}" target="_blank" rel="noopener" aria-label="Find videos on YouTube: ${escapeHtml(YT[id] ?? l.title)}"><span class="ll-yt-icon" aria-hidden="true">▶</span>YouTube</a>
+    ${nextOne ? `<button type="button" class="ll-nextlesson" data-lesson="${nextOne.lesson.id}">Next: ${escapeHtml(nextOne.lesson.title)} ›</button>` : ""}
+  </div>
 </div>`;
   const tr = $("learn-root").querySelector<HTMLElement>(".tr");
   if (tr && l.trainer) attachTrainer(tr, id, l.trainer);
