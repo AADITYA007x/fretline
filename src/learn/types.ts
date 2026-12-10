@@ -11,6 +11,7 @@ export type Block =
   | { notes: string[]; caption?: string; mark?: number[] }
   | { table: string[][] }
   | { tip: string }
+  | { tool: "notegen"; note: string }
   | { listen: { label: string; midis: number[]; together?: boolean; gap?: number }[] };
 
 /** The speed helper's preset for a lesson. */

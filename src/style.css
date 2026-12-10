@@ -3613,3 +3613,134 @@ html.in-game .tabbar {
   gap: 8px;
   width: 100%;
 }
+
+/* Note generator */
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  margin: 4px 0 10px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, var(--board-2)), var(--board-2));
+  text-align: left;
+}
+
+.tool-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #1b130d;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.tool-text {
+  display: grid;
+  gap: 2px;
+}
+
+.tool-text b {
+  font: 700 17px var(--display);
+}
+
+.tool-text .muted {
+  font-size: 13px;
+}
+
+.ng {
+  display: grid;
+  gap: 12px;
+}
+
+.ng-stage {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 12px 14px;
+  border-radius: 20px;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent) 20%, var(--board-2)), var(--board-2));
+  border: 1px solid var(--bone-faint);
+}
+
+.ng-note {
+  font: 800 96px/1 var(--display);
+  letter-spacing: -0.03em;
+  min-height: 96px;
+}
+
+.ng-where {
+  min-height: 1.4em;
+  font-size: 17px;
+}
+
+.ng-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bone-faint);
+  overflow: hidden;
+}
+
+.ng-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+.ng-neck {
+  width: 100%;
+  min-height: 150px;
+  overflow-x: auto;
+}
+
+.ng-info {
+  display: flex;
+  justify-content: space-between;
+  font: 500 13px var(--mono);
+}
+
+.ng-label {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.ng-seg {
+  flex-wrap: wrap;
+}
+
+.ng-seg button[aria-pressed="true"] {
+  background: var(--board);
+  color: var(--bone);
+}
+
+.ng-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.ng-row b {
+  min-width: 2.2em;
+  text-align: center;
+  font: 700 18px var(--display);
+}
+
+.ng-up {
+  margin-top: 8px;
+}
+
+.ng-how {
+  font-size: 14px;
+}

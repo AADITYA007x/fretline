@@ -244,3 +244,39 @@ test("Learn: every module is written; chords, CAGED, keys and ear modules; the m
   await expect(page.locator(".door")).toHaveCount(10);
   await shot(page, "59-learn-doors", info.project.name);
 });
+
+test("Learn: the note generator shows notes, speeds up, shows where, and opens from a lesson", async ({ page }, info) => {
+  await openLearn(page);
+  await page.click('.lh .tool-card[data-tool="notegen"]');
+  await expect(page.locator(".ll-head h1")).toHaveText("Note generator");
+  // fast settings for the test: 1 s per note, faster every 2 notes
+  for (let i = 0; i < 6; i++) await page.click('[data-adj="start:-0.5"]');
+  await expect(page.locator(".ng-start")).toHaveText("1");
+  await page.click('.ng-seg[data-k="string"] button[data-v="5"]');
+  await page.click(".ng-go");
+  await expect(page.locator(".ng-go")).toHaveText("Stop");
+  const first = await page.locator(".ng-note").textContent();
+  expect(first).toMatch(/^[A-G][♯♭]?$/);
+  await expect(page.locator(".ng-where")).toHaveText("on the A string");
+  await expect(page.locator(".ng-neck .nk-mark").first()).toBeVisible({ timeout: 2000 });
+  await expect(page.locator(".ng-count")).toContainText(/[2-9] notes/, { timeout: 4000 });
+  await page.evaluate(() => window.scrollTo({ top: 0 }));
+  await expect(page.locator(".ng-neck .nk-mark").first()).toBeVisible({ timeout: 2000 });
+  await shot(page, "62-notegen", info.project.name);
+  await page.click(".ng-go");
+  await expect(page.locator(".ng-go")).toHaveText("Start");
+  // settings are remembered
+  await back(page);
+  await page.click('.lh .tool-card[data-tool="notegen"]');
+  await expect(page.locator(".ng-start")).toHaveText("1");
+  await expect(page.locator('.ng-seg[data-k="string"] button[data-v="5"]')).toHaveAttribute("aria-pressed", "true");
+  await back(page);
+
+  // from a lesson, and back to it
+  await page.click('.mod-card[data-module="m1"]');
+  await page.click('.li-card[data-lesson="m1-e-naturals"]');
+  await page.click('.lc.read .tool-card[data-tool="notegen"]');
+  await expect(page.locator(".ll-head h1")).toHaveText("Note generator");
+  await page.click(".lm-back");
+  await expect(page.locator(".ll-head h1")).toHaveText("Natural notes on the low E");
+});

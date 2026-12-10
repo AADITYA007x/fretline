@@ -12,10 +12,11 @@ import { closeGame, initGames, openGame } from "./games";
 import { neckSvg } from "./neck";
 import { dueReviews, isDone, learnState, learnStreak, markActive, reviewDue, reviewResult, setDone, stepsDone, toggleStep } from "./progress";
 import { attachTrainer, stopTrainer, trainerHtml } from "./trainer";
+import { attachNoteGen, noteGenHtml, stopNoteGen } from "./notegen";
 import type { Block, GameSpec, Lesson, Module } from "./types";
 
 const LAST = "fretline:learn-last";
-let page: { kind: "home" } | { kind: "module"; id: string } | { kind: "lesson"; id: string } = { kind: "home" };
+let page: { kind: "home" } | { kind: "module"; id: string } | { kind: "lesson"; id: string } | { kind: "notegen"; from?: string } = { kind: "home" };
 let listens: Block[] = [];
 
 // --- Text ------------------------------------------------------------------------------------
@@ -57,6 +58,7 @@ function blocksHtml(blocks: Block[]): string {
       out.push(`<figure class="ln-fig"><div class="ln-notes">${b.notes.map((n, i) => `<span class="${b.mark?.includes(i) ? "hl" : ""}">${escapeHtml(n)}</span>`).join("")}</div>${b.caption ? `<figcaption>${inline(b.caption)}</figcaption>` : ""}</figure>`);
     else if ("table" in b) out.push(`<div class="ln-table-wrap"><table class="ln-table"><thead><tr>${b.table[0].map((h) => `<th>${inline(h)}</th>`).join("")}</tr></thead><tbody>${b.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
     else if ("tip" in b) out.push(`<p class="ln-tip">${inline(b.tip)}</p>`);
+    else if ("tool" in b) out.push(`<button type="button" class="tool-card" data-tool="${b.tool}"><span class="tool-icon" aria-hidden="true">♪</span><span class="tool-text"><b>Open the note generator</b><span class="muted">${inline(b.note)}</span></span></button>`);
     else if ("listen" in b) {
       const k = listens.length;
       listens.push(b);
@@ -154,6 +156,10 @@ function renderHome(): void {
   }
   <button type="button" class="btn-secondary lh-warm" ${anyGame ? "" : "disabled"}>Warm-up: 3 quick games from what you've ticked${anyGame ? "" : " (tick a lesson with a game first)"}</button>
   ${due.length ? `<section class="lh-due"><h2>Quick re-checks</h2><p class="muted">Ticked a week ago: one quick check to make sure it stuck.</p>${due.map((x) => `<button type="button" class="lh-due-row" data-lesson="${x.lesson.id}"><span>${x.code}</span>${escapeHtml(x.lesson.title)}</button>`).join("")}</section>` : ""}
+  <button type="button" class="tool-card" data-tool="notegen">
+    <span class="tool-icon" aria-hidden="true">♪</span>
+    <span class="tool-text"><b>Note generator</b><span class="muted">Random notes to find on the neck, getting faster</span></span>
+  </button>
   <div class="lh-modules">${COURSE.map(moduleCard).join("")}</div>
 </div>`;
 }
@@ -251,18 +257,30 @@ function renderLesson(id: string): void {
   markActive();
 }
 
+function renderNoteGen(from?: string): void {
+  $("learn-root").innerHTML = `<div class="ll" style="--hue:32">
+  <button type="button" class="lm-back"${from ? ` data-lesson-back="${from}"` : ""}>‹ ${from ? "Back to the lesson" : "Learn"}</button>
+  <header class="ll-head"><span class="li-code">Tool</span><h1>Note generator</h1></header>
+  ${noteGenHtml()}
+</div>`;
+  attachNoteGen($("learn-root").querySelector<HTMLElement>(".ng")!);
+}
+
 // --- Navigation -------------------------------------------------------------------------------
 
 function show(p: typeof page): void {
   stopTrainer();
+  stopNoteGen();
   page = p;
   if (p.kind === "home") renderHome();
   else if (p.kind === "module") renderModule(p.id);
+  else if (p.kind === "notegen") renderNoteGen(p.from);
   else renderLesson(p.id);
   window.scrollTo({ top: 0 });
   // the back button goes to the parent page: lesson → its module → Learn
   if (p.kind === "home") removeStep("learn-page");
   else if (p.kind === "module") pushStep("learn-page", () => show({ kind: "home" }));
+  else if (p.kind === "notegen") pushStep("learn-page", () => show(p.from ? { kind: "lesson", id: p.from } : { kind: "home" }));
   else {
     const m = findLesson(p.id)?.module.id;
     pushStep("learn-page", () => show(m ? { kind: "module", id: m } : { kind: "home" }));
@@ -272,7 +290,7 @@ function show(p: typeof page): void {
 function refresh(): void {
   if (page.kind === "home") renderHome();
   else if (page.kind === "module") renderModule(page.id);
-  else renderLesson(page.id);
+  else if (page.kind === "lesson") renderLesson(page.id);
 }
 
 function runCheck(l: Lesson, review: boolean): void {
@@ -329,7 +347,9 @@ export function initLearn(): void {
       return;
     }
     const back = t.closest<HTMLElement>(".lm-back");
-    if (back) return show(back.dataset.module ? { kind: "module", id: back.dataset.module } : { kind: "home" });
+    if (back) return show(back.dataset.lessonBack ? { kind: "lesson", id: back.dataset.lessonBack } : back.dataset.module ? { kind: "module", id: back.dataset.module } : { kind: "home" });
+    const tool = t.closest<HTMLElement>("[data-tool]");
+    if (tool) return show({ kind: "notegen", from: page.kind === "lesson" ? page.id : undefined });
     const mod = t.closest<HTMLElement>("[data-module]");
     if (mod && mod.classList.contains("mod-card")) return show({ kind: "module", id: mod.dataset.module! });
     const les = t.closest<HTMLElement>("[data-lesson]");
@@ -366,6 +386,7 @@ export function initLearn(): void {
     if (v === "learn") show(page);
     else {
       stopTrainer();
+      stopNoteGen();
       removeStep("learn-page");
     }
   });

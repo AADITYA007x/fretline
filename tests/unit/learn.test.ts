@@ -216,3 +216,34 @@ describe("no question more than twice", async () => {
     }
   });
 });
+
+describe("note generator", async () => {
+  const g = await import("../../src/learn/notegen");
+  it("never the same note twice in a row; naturals when asked; string as set", () => {
+    const rng = seeded(4);
+    let last;
+    for (let i = 0; i < 500; i++) {
+      const s = { ...g.GEN_DEFAULTS, naturals: i % 2 === 0, string: [-1, 0, 5][i % 3] };
+      const n = g.nextNote(s, rng, last);
+      if (last) expect(n.pc).not.toBe(last.pc);
+      if (s.naturals) expect([0, 2, 4, 5, 7, 9, 11]).toContain(n.pc);
+      if (s.string === 0) expect(n.string).toBe(0);
+      if (s.string === 5) expect(n.string).toBe(5);
+      if (s.string === -1) expect(n.string).toBeGreaterThanOrEqual(1);
+      // the name is that note (♯ or ♭ spelling)
+      const pc = m2.pcOf(m2.parseNote(n.name.replace("♯", "#").replace("♭", "b")));
+      expect(pc).toBe(n.pc);
+      last = n;
+    }
+  });
+
+  it("speeds up in steps, never below the fastest", () => {
+    const s = { ...g.GEN_DEFAULTS, start: 4, fastest: 1.5, step: 0.25, every: 8, speedUp: true };
+    expect(g.secondsFor(s, 0)).toBe(4);
+    expect(g.secondsFor(s, 7)).toBe(4);
+    expect(g.secondsFor(s, 8)).toBe(3.75);
+    expect(g.secondsFor(s, 1000)).toBe(1.5);
+    expect(g.secondsFor({ ...s, speedUp: false }, 1000)).toBe(4);
+  });
+});
+const m2 = await import("../../src/theory/music");
