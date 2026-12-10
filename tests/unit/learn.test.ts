@@ -180,3 +180,39 @@ describe("ear questions", async () => {
     }
   });
 });
+
+describe("no question more than twice", async () => {
+  const { pickFresh, GENERATORS: G, pickTarget: pt } = await import("../../src/learn/quiz");
+  it("pickFresh prefers new ones, caps at 2, never repeats back to back", () => {
+    const seen = new Map<string, number>();
+    let last: string | null = null;
+    const rng = seeded(1);
+    const got: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const x = pickFresh(() => String(Math.floor(rng() * 4)), (v) => v, seen, last);
+      got.push(x);
+      last = x;
+    }
+    for (const v of ["0", "1", "2", "3"]) expect(got.filter((g) => g === v).length).toBe(2);
+    for (let i = 1; i < got.length; i++) expect(got[i]).not.toBe(got[i - 1]);
+  });
+
+  it("every check has enough different questions for its length", () => {
+    for (const { lesson: l } of allLessons()) {
+      const c = l.check;
+      if (!c) continue;
+      const keys = new Set<string>();
+      const rng = seeded(l.id.length);
+      for (let i = 0; i < 3000; i++) {
+        if (c.type === "quiz") keys.add(G[c.gens[i % c.gens.length]](rng).prompt);
+        else if (c.type === "name-fret") {
+          const t = pt(c.strings, c.to, !!c.naturals, rng);
+          keys.add(`${t.s}:${t.f}`);
+        } else if (c.type === "play-note" || c.type === "find-all") keys.add(String(pt(c.type === "find-all" ? [6, 5] : c.strings, c.type === "find-all" ? 11 : c.to, !!c.naturals, rng).pc));
+        else keys.add(String(i)); // ear games: random sounds, not a fixed list
+      }
+      const asked = c.type === "find-all" ? c.rounds : c.count;
+      expect(keys.size * 2, `${l.id}: ${keys.size} different for ${asked}`).toBeGreaterThanOrEqual(asked);
+    }
+  });
+});

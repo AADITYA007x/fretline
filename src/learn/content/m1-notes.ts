@@ -80,8 +80,8 @@ export const M1: Module = {
             "Close your eyes. Say a note (e.g. \"C\"), find it, then check.",
             "Take the game: name the note at the shown fret (naturals only).",
           ],
-          tick: "In the game, 18 of 20 right, each in under 3 seconds.",
-          check: { type: "name-fret", strings: [6], to: 12, naturals: true, count: 20, pass: 18, seconds: 3 },
+          tick: "In the game, 14 of 16 right, each in under 3 seconds.",
+          check: { type: "name-fret", strings: [6], to: 12, naturals: true, count: 16, pass: 14, seconds: 3 },
         },
         {
           id: "m1-a-naturals",
@@ -95,8 +95,8 @@ export const M1: Module = {
             "A handy link: **fret 5 of the low E is A**, the same note as the open A string (that's the 5th-fret tuning rule).",
           ],
           steps: ["Up and down saying the notes.", "Eyes closed: say a note, find it, check.", "Game: A string, naturals."],
-          tick: "In the game, 18 of 20 right, each in under 3 seconds.",
-          check: { type: "name-fret", strings: [5], to: 12, naturals: true, count: 20, pass: 18, seconds: 3 },
+          tick: "In the game, 14 of 16 right, each in under 3 seconds.",
+          check: { type: "name-fret", strings: [5], to: 12, naturals: true, count: 16, pass: 14, seconds: 3 },
         },
         {
           id: "m1-ea-sharps",

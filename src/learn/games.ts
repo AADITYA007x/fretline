@@ -10,7 +10,7 @@ import { playGroups, playMidis, stopPluck } from "../tabs/pluck";
 import { INTERVAL_LONG, pcAt, pcName, pretty, STRING_NAMES, chordPcs, type IntervalName, INTERVALS } from "../theory/music";
 import { earProgression, earHome } from "./ear";
 import { neckSvg, type Mark } from "./neck";
-import { GENERATORS, NATURAL_PCS, pickTarget, type Question, type Target } from "./quiz";
+import { GENERATORS, NATURAL_PCS, pickFresh, pickTarget, type Question, type Target } from "./quiz";
 import type { GameSpec } from "./types";
 import { stopTrainer } from "./trainer";
 
@@ -30,6 +30,9 @@ interface Run {
   qTimer?: ReturnType<typeof setTimeout>;
   qStart: number;
   over: boolean;
+  /** How often each question / spot was asked in this game (none more than twice). */
+  seen: Map<string, number>;
+  last: string | null;
 }
 
 let run: Run | null = null;
@@ -68,7 +71,7 @@ function timerBar(seconds: number | null): void {
 
 export function openGame(spec: GameSpec, title: string, done: (passed: boolean) => void): void {
   stopTrainer();
-  run = { spec, title, done, n: 0, right: 0, qStart: 0, over: false };
+  run = { spec, title, done, n: 0, right: 0, qStart: 0, over: false, seen: new Map(), last: null };
   $("game-title").textContent = title;
   $("learn-game").hidden = false;
   document.documentElement.classList.add("in-game");
@@ -145,8 +148,8 @@ function finish(): void {
 // --- Quiz --------------------------------------------------------------------------------
 
 function quizQ(spec: Extract<GameSpec, { type: "quiz" }>): void {
-  const gen = GENERATORS[spec.gens[run!.n % spec.gens.length]] ?? GENERATORS["step-up"];
-  const q: Question = gen(Math.random);
+  const make = () => (GENERATORS[spec.gens[Math.floor(Math.random() * spec.gens.length)]] ?? GENERATORS["step-up"])(Math.random);
+  const q: Question = fresh(make, (x) => x.prompt);
   timerBar(null);
   body().innerHTML = `<p class="game-q">${escapeHtml(q.prompt)}</p>
 <div class="game-choices">${q.choices.map((c, i) => `<button type="button" class="game-choice" data-i="${i}">${escapeHtml(c)}</button>`).join("")}</div>
@@ -183,7 +186,12 @@ function quizQ(spec: Extract<GameSpec, { type: "quiz" }>): void {
 
 // --- Name the fret ------------------------------------------------------------------------
 
-let lastTarget: Target | undefined;
+/** A question not asked yet if possible; never more than twice, never twice in a row. */
+function fresh<T>(make: () => T, key: (t: T) => string): T {
+  const t = pickFresh(make, key, run!.seen, run!.last);
+  run!.last = key(t);
+  return t;
+}
 
 function noteButtons(naturals: boolean): string {
   const pcs = naturals ? NATURAL_PCS : Array.from({ length: 12 }, (_, i) => i);
@@ -191,8 +199,7 @@ function noteButtons(naturals: boolean): string {
 }
 
 function nameFretQ(spec: Extract<GameSpec, { type: "name-fret" }>): void {
-  const t = pickTarget(spec.strings, spec.to, !!spec.naturals, Math.random, lastTarget);
-  lastTarget = t;
+  const t = fresh(() => pickTarget(spec.strings, spec.to, !!spec.naturals), (x) => `${x.s}:${x.f}`);
   const marks: Mark[] = [{ s: t.s, f: t.f, role: "root", label: "?" }];
   body().innerHTML = `<p class="game-q">Which note is this? <span class="muted">(${strName(t.s)} string, fret ${t.f})</span></p>
 <div class="game-neck">${neckSvg(marks, { to: Math.max(12, spec.to), focus: spec.strings })}</div>
@@ -234,8 +241,7 @@ ${noteButtons(!!spec.naturals)}
 // --- Find every place ------------------------------------------------------------------------
 
 function findAllQ(spec: Extract<GameSpec, { type: "find-all" }>): void {
-  const t = pickTarget([6, 5], 11, !!spec.naturals, Math.random, lastTarget);
-  lastTarget = t;
+  const t = fresh(() => pickTarget([6, 5], 11, !!spec.naturals), (x) => String(x.pc));
   const want = new Set<string>();
   for (const s of spec.strings) for (let f = 0; f <= spec.to; f++) if (pcAt(s, f) === t.pc) want.add(`${s}:${f}`);
   const found = new Set<string>();
@@ -284,9 +290,8 @@ function findAllQ(spec: Extract<GameSpec, { type: "find-all" }>): void {
 // --- Play the note ------------------------------------------------------------------------
 
 function playNoteQ(spec: Extract<GameSpec, { type: "play-note" }>): void {
-  let t = pickTarget(spec.strings, spec.to, !!spec.naturals, Math.random, lastTarget);
-  for (let k = 0; k < 20 && lastTarget && t.pc === lastTarget.pc; k++) t = pickTarget(spec.strings, spec.to, !!spec.naturals, Math.random, lastTarget);
-  lastTarget = t;
+  // keyed by note name: the same note twice in a row could be "heard" from the last one still ringing
+  const t = fresh(() => pickTarget(spec.strings, spec.to, !!spec.naturals), (x) => String(x.pc));
   let settled = false;
   body().innerHTML = `<p class="game-q">Play <b class="game-target">${short(t.pc)}</b> on the <b>${strName(t.s)}</b> string</p>
 <div class="seg game-how" role="group" aria-label="How to answer">

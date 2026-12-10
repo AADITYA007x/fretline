@@ -321,3 +321,27 @@ export function pickTarget(strings: number[], to: number, naturals: boolean, rng
 export const NOTE_BUTTONS = Array.from({ length: 12 }, (_, i) => pretty(pcName(i)));
 
 export { pcOf, parseNote, NATURALS };
+
+/**
+ * A new question/spot for a game: one not asked yet if possible, else one
+ * asked fewer than `cap` times, never the same as the one just asked
+ * (unless nothing else exists).
+ */
+export function pickFresh<T>(make: () => T, key: (t: T) => string, seen: Map<string, number>, last: string | null, cap = 2): T {
+  let fallback: T | null = null;
+  for (const limit of [1, cap]) {
+    for (let i = 0; i < 60; i++) {
+      const t = make();
+      const k = key(t);
+      fallback ??= t;
+      if (k === last) continue;
+      if ((seen.get(k) ?? 0) < limit) {
+        seen.set(k, (seen.get(k) ?? 0) + 1);
+        return t;
+      }
+    }
+  }
+  const k = key(fallback!);
+  seen.set(k, (seen.get(k) ?? 0) + 1);
+  return fallback!;
+}

@@ -44,13 +44,16 @@ test("Learn: modules, a lesson, the fretboard game ticks it, back steps out", as
   await page.click('[data-act="check"]');
   await expect(page.locator("#learn-game")).toBeVisible();
   await shot(page, "53-learn-game", info.project.name);
-  for (let i = 0; i < 20; i++) {
+  const seen = new Map<string, number>();
+  for (let i = 0; i < 16; i++) {
     const q = await page.locator(".game-q .muted").textContent();
+    seen.set(q!, (seen.get(q!) ?? 0) + 1);
+    expect(seen.get(q!)).toBeLessThanOrEqual(2);
     const m = /\((.+) string, fret (\d+)\)/.exec(q ?? "")!;
     const pc = (OPEN[m[1]] + Number(m[2])) % 12;
     await page.click(`.game-note[data-pc="${pc}"]`);
     await expect(page.locator(".game-why")).toHaveText("Right.");
-    if (i < 19) await expect(page.locator(".game-q .muted")).not.toHaveText(q!, { timeout: 3000 });
+    if (i < 15) await expect(page.locator(".game-q .muted")).not.toHaveText(q!, { timeout: 3000 });
   }
   await expect(page.locator(".game-big")).toHaveText("Passed");
   await shot(page, "54-learn-passed", info.project.name);
