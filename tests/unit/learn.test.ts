@@ -223,10 +223,12 @@ describe("note generator", async () => {
     const rng = seeded(4);
     let last;
     for (let i = 0; i < 500; i++) {
-      const s = { ...g.GEN_DEFAULTS, naturals: i % 2 === 0, string: [-1, 0, 5][i % 3] };
+      const s = { ...g.GEN_DEFAULTS, extra: (["none", "sharps", "flats", "both"] as const)[i % 4], string: [-1, 0, 5][i % 3] };
       const n = g.nextNote(s, rng, last);
       if (last) expect(n.pc).not.toBe(last.pc);
-      if (s.naturals) expect([0, 2, 4, 5, 7, 9, 11]).toContain(n.pc);
+      if (s.extra === "none") expect([0, 2, 4, 5, 7, 9, 11]).toContain(n.pc);
+      if (s.extra === "sharps") expect(n.name).not.toContain("♭");
+      if (s.extra === "flats") expect(n.name).not.toContain("♯");
       if (s.string === 0) expect(n.string).toBe(0);
       if (s.string === 5) expect(n.string).toBe(5);
       if (s.string === -1) expect(n.string).toBeGreaterThanOrEqual(1);

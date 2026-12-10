@@ -9,7 +9,8 @@ import { markActive } from "./progress";
 import type { Rng } from "./quiz";
 
 export interface GenSettings {
-  naturals: boolean;
+  /** Which sharp/flat notes to add to the naturals. */
+  extra: "none" | "sharps" | "flats" | "both";
   /** 0 = any string, not named; -1 = a random string, named; 1–6 = only that string. */
   string: number;
   /** Seconds per note at the start. */
@@ -26,7 +27,7 @@ export interface GenSettings {
   click: boolean;
 }
 
-export const GEN_DEFAULTS: GenSettings = { naturals: true, string: -1, start: 4, speedUp: true, fastest: 1.5, step: 0.25, every: 8, reveal: true, click: true };
+export const GEN_DEFAULTS: GenSettings = { extra: "none", string: -1, start: 4, speedUp: true, fastest: 1.5, step: 0.25, every: 8, reveal: true, click: true };
 const KEY = "fretline:notegen";
 
 const SHARP = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
@@ -44,11 +45,11 @@ export interface GenNote {
 /** The next note: never the same note (or the same note + string) twice in a row. */
 export function nextNote(s: GenSettings, rng: Rng, last?: GenNote): GenNote {
   for (let i = 0; ; i++) {
-    const pcs = s.naturals ? NATURALS : Array.from({ length: 12 }, (_, k) => k);
+    const pcs = s.extra === "none" ? NATURALS : Array.from({ length: 12 }, (_, k) => k);
     const pc = pcs[Math.floor(rng() * pcs.length)];
     const string = s.string > 0 ? s.string : s.string < 0 ? 1 + Math.floor(rng() * 6) : 0;
     if (i < 50 && last && last.pc === pc) continue;
-    const name = rng() < 0.5 ? SHARP[pc] : FLAT[pc];
+    const name = s.extra === "sharps" ? SHARP[pc] : s.extra === "flats" ? FLAT[pc] : rng() < 0.5 ? SHARP[pc] : FLAT[pc];
     return { pc, name, string };
   }
 }
@@ -61,7 +62,11 @@ export function secondsFor(s: GenSettings, n: number): number {
 }
 
 function load(): GenSettings {
-  return { ...GEN_DEFAULTS, ...storage.get<Partial<GenSettings>>(KEY, {}) };
+  const saved = storage.get<Partial<GenSettings> & { naturals?: boolean }>(KEY, {});
+  // older setting: "naturals" on/off
+  if (!saved.extra && saved.naturals === false) saved.extra = "both";
+  delete saved.naturals;
+  return { ...GEN_DEFAULTS, ...saved };
 }
 
 // --- Screen -----------------------------------------------------------------------------
@@ -92,7 +97,7 @@ export function noteGenHtml(): string {
   <button type="button" class="btn-primary ng-go">Start</button>
   <section class="lc ng-opts">
     <h2>Settings</h2>
-    <label class="ng-label">Notes</label>${seg("naturals", [[true, "Naturals (A–G)"], [false, "All 12 (♯ and ♭)"]])}
+    <label class="ng-label">Notes</label>${seg("extra", [["none", "Naturals only"], ["sharps", "+ Sharps ♯"], ["flats", "+ Flats ♭"], ["both", "+ Both"]])}
     <label class="ng-label">String</label>${seg("string", [[-1, "Random string, named"], [0, "Any string"]])}
     <label class="ng-label">…or only one string</label>${seg("string", [[6, "E"], [5, "A"], [4, "D"], [3, "G"], [2, "B"], [1, "e"]])}
     <label class="ng-label">Seconds per note</label>
@@ -207,7 +212,7 @@ export function attachNoteGen(el: HTMLElement): void {
     if (b) {
       const k = b.closest<HTMLElement>(".ng-seg")!.dataset.k as keyof GenSettings;
       const raw = b.dataset.v!;
-      (settings as unknown as Record<string, unknown>)[k] = raw === "true" ? true : raw === "false" ? false : Number(raw);
+      (settings as unknown as Record<string, unknown>)[k] = raw === "true" ? true : raw === "false" ? false : /^-?\d/.test(raw) ? Number(raw) : raw;
       storage.set(KEY, settings);
       info();
     }

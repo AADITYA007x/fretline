@@ -214,7 +214,7 @@ export const M1: Module = {
           goal: "Name any fret on any string fast.",
           why: "This is the goal of the whole module.",
           minutes: 10,
-          read: ["No new facts: speed comes from a few minutes a day. Use the note generator with \"Random, named\" strings and \"Speed up\" on, and the game below. The generator is also on the Learn page.", { tool: "notegen", note: "Random strings, all 12 notes, speeding up." }],
+          read: ["No new facts: speed comes from a few minutes a day. Use the note generator with \"Random, named\" strings and \"Speed up\" on, and the game below. The generator is also on the Learn page.", { tool: "notegen", note: "Random strings, + Sharps (later + Flats, then + Both), speeding up." }],
           steps: ["Game: all strings, all frets.", "Then: play notes the app asks for (mic or tap)."],
           tick: "18 of 20 right, each in under 4 seconds, on any string.",
           check: { type: "name-fret", strings: [1, 2, 3, 4, 5, 6], to: 12, count: 20, pass: 18, seconds: 4 },

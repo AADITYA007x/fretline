@@ -280,3 +280,21 @@ test("Learn: the note generator shows notes, speeds up, shows where, and opens f
   await page.click(".lm-back");
   await expect(page.locator(".ll-head h1")).toHaveText("Natural notes on the low E");
 });
+
+test("Learn: note generator with sharps only or flats only", async ({ page }) => {
+  await openLearn(page);
+  await page.click('.lh .tool-card[data-tool="notegen"]');
+  for (let i = 0; i < 6; i++) await page.click('[data-adj="start:-0.5"]');
+  for (const [v, bad] of [["sharps", "♭"], ["flats", "♯"]] as const) {
+    await page.click(`.ng-seg[data-k="extra"] button[data-v="${v}"]`);
+    await expect(page.locator(`.ng-seg[data-k="extra"] button[data-v="${v}"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.click(".ng-go");
+    const names = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      names.add((await page.locator(".ng-note").textContent())!);
+      await page.waitForTimeout(500);
+    }
+    await page.click(".ng-go");
+    for (const n of names) expect(n).not.toContain(bad);
+  }
+});
