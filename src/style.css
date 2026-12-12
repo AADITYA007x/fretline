@@ -1427,11 +1427,11 @@ html.in-lesson .topbar {
   font-size: 12.5px;
   line-height: 1.45;
 }
+/* My notes scroll with the page (under the video, which stays on top), so
+   the last line always comes clear of the bottom bar. */
 .nb-lines {
   display: grid;
-  max-height: 52vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding-bottom: 12px;
 }
 .nb-line {
   display: grid;
