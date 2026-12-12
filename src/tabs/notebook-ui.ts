@@ -7,9 +7,9 @@ import { cellHtml, clock, doneLines, lessonLines, setDone, shorten, toPrintHtml,
 import { escapeHtml } from "../utils";
 import { getProgress } from "../practice/progress";
 import { saveProgress } from "./fixes";
-import { currentTab, onTabChange } from "./strip";
+import { currentTab, editNoteById, notesById, onTabChange } from "./strip";
 import { chordSheetHtml } from "./chords";
-import { openSheet } from "../ui/sheets";
+import { closeSheet, openSheet } from "../ui/sheets";
 
 /** Tapped a chord name or a held shape: show where the fingers go. */
 export function showShape(el: HTMLElement): void {
@@ -35,6 +35,37 @@ let pinned = -1;
 let pinnedAt = 0;
 let jumpTo: (sec: number) => void = () => {};
 let titleOf: () => string = () => "Fretline tab";
+/** Fixing: a tap on a note opens it to correct, instead of playing the line. */
+let fixing = false;
+
+function setFixing(on: boolean): void {
+  fixing = on;
+  $("nb-fix").setAttribute("aria-pressed", String(on));
+  $("nb-fix").textContent = on ? "Done" : "Fix notes";
+  $("nb-fixing").hidden = !on;
+  $("nb-lines").classList.toggle("fixing", on);
+}
+
+const STRING_NAME = ["", "high e", "B", "G", "D", "A", "low E"];
+
+function fixCell(cell: HTMLElement): void {
+  const ids = (cell.dataset.ids ?? "").split(" ").filter(Boolean);
+  const notes = notesById(ids);
+  if (!notes.length) return;
+  if (notes.length === 1) return editNoteById(notes[0].id);
+  // several notes together: which one?
+  const host = $("pick-note-list");
+  host.innerHTML = notes
+    .map((n) => `<button type="button" class="row-action pick-note" data-id="${escapeHtml(n.id)}">${n.tech === "mute" ? "✋ slap" : `Fret ${n.fret}`} on the ${STRING_NAME[n.string]} string</button>`)
+    .join("");
+  host.querySelectorAll<HTMLButtonElement>(".pick-note").forEach((b) =>
+    b.addEventListener("click", () => {
+      closeSheet();
+      setTimeout(() => editNoteById(b.dataset.id!), 250);
+    }),
+  );
+  openSheet("pick-note-sheet");
+}
 
 function visible(): boolean {
   return !$("pane-notebook").hidden;
@@ -74,6 +105,8 @@ export function renderNotebook(): void {
   rememberTotal(videoId);
   const host = $("nb-lines");
   ($("nb-print") as HTMLButtonElement).disabled = !lines.length;
+  ($("nb-fix") as HTMLButtonElement).hidden = !lines.length || talk;
+  if (talk && fixing) setFixing(false);
   ($("nb-text") as HTMLButtonElement).disabled = !lines.length;
   if (!lines.length) {
     host.innerHTML = `<p class="muted pane-empty">No notes yet. Tap “Read tab from video” (or add notes on the strip) and they'll show here, written your way.</p>`;
@@ -162,6 +195,11 @@ export function initNotebook(jump: (sec: number) => void, title: () => string): 
     const target = e.target as HTMLElement;
     const row = target.closest<HTMLElement>(".nb-line");
     if (!row) return;
+    if (fixing) {
+      const cell = target.closest<HTMLElement>(".nb-cell[data-ids]");
+      if (cell) fixCell(cell);
+      return;
+    }
     const shapeEl = shapeTarget(target);
     if (shapeEl) {
       showShape(shapeEl);
@@ -197,5 +235,6 @@ export function initNotebook(jump: (sec: number) => void, title: () => string): 
     jumpTo(Math.max(0, line.t - (talk ? 2 : 0.4)));
   });
   $("nb-print").addEventListener("click", () => void printIt());
+  $("nb-fix").addEventListener("click", () => setFixing(!fixing));
   $("nb-text").addEventListener("click", () => void shareText());
 }

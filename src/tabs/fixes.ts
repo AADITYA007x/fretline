@@ -14,8 +14,9 @@ export function getFixes(videoId: string): Fixes {
 export function saveFixes(videoId: string, fixes: Fixes): void {
   // practice progress has its own writer (saveProgress); a tab edit made
   // from an older copy must not undo it
-  const progress = storage.get<Fixes | null>(KEY(videoId), null)?.progress;
-  storage.set(KEY(videoId), { ...fixes, progress, updatedAt: Date.now() });
+  // (and the song details, from the library)
+  const old = storage.get<Fixes | null>(KEY(videoId), null);
+  storage.set(KEY(videoId), { ...fixes, progress: old?.progress, info: old?.info, updatedAt: Date.now() });
   const index = new Set(storage.get<string[]>(INDEX, []));
   index.add(videoId);
   storage.set(INDEX, [...index]);
@@ -47,6 +48,16 @@ export function mergeRemoteFixes(videoId: string, remote: Fixes): boolean {
 export function saveProgress(videoId: string, progress: import("./tab").Progress): void {
   const f = getFixes(videoId);
   storage.set(KEY(videoId), { ...f, progress, updatedAt: Date.now() });
+  const index = new Set(storage.get<string[]>(INDEX, []));
+  index.add(videoId);
+  storage.set(INDEX, [...index]);
+  bus.emit("localchange", { kind: "fixes", id: videoId });
+}
+
+/** Save the song details set in the library (kept with the lesson's tab, so they sync). */
+export function saveSongInfo(videoId: string, info: import("./tab").SongInfo): void {
+  const f = getFixes(videoId);
+  storage.set(KEY(videoId), { ...f, info, updatedAt: Date.now() });
   const index = new Set(storage.get<string[]>(INDEX, []));
   index.add(videoId);
   storage.set(INDEX, [...index]);

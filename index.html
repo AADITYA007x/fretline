@@ -62,6 +62,23 @@
             </div>
             <div id="today-list" class="today-list"></div>
           </section>
+          <section id="library" class="library" hidden aria-label="Your songs">
+            <div class="today-head">
+              <h2>Your songs</h2>
+              <span id="lib-count" class="muted"></span>
+            </div>
+            <input id="lib-search" class="lib-search" type="search" placeholder="Search songs, artists, teachers, tags" aria-label="Search your songs" />
+            <div class="lib-bar">
+              <div id="lib-tags" class="lib-tags"></div>
+              <select id="lib-sort" class="lib-sort" aria-label="Sort">
+                <option value="recent">Recent</option>
+                <option value="added">Newest added</option>
+                <option value="az">A–Z</option>
+                <option value="progress">Most done</option>
+              </select>
+            </div>
+            <p id="lib-none" class="muted lib-none" hidden>No songs match. Clear the search or pick "All".</p>
+          </section>
           <div id="lesson-list" class="lesson-list"></div>
           <div id="lessons-empty" class="lessons-empty">
             <svg class="lessons-art" viewBox="0 0 240 120" aria-hidden="true">
@@ -173,11 +190,13 @@
               <span id="nb-progress" class="muted"></span>
               <span class="nb-actions">
                 <button id="nb-practice" class="row-action" type="button">Practice</button>
+                <button id="nb-fix" class="row-action" type="button" aria-pressed="false">Fix notes</button>
                 <button id="nb-text" class="row-action" type="button">Copy as text</button>
                 <button id="nb-print" class="row-action" type="button">Print / PDF</button>
               </span>
             </div>
             <p id="nb-key" class="nb-key muted">Fret on top, string below · + together · [frets / strings] hold · roll = strum · 5→7 slide · ‖ ‖ hammer-on · ✋ slap. Tap a line to play it, tick it when you've got it.</p>
+            <p id="nb-fixing" class="nb-fixing" hidden>Fixing: tap a wrong note to correct it (or delete it). Tap <b>Done</b> when finished.</p>
             <div id="nb-lines" class="nb-lines"></div>
           </div>
         </section>
@@ -353,6 +372,31 @@
       <p id="sync-line" class="muted sync-line"></p>
       <button id="sign-out-btn" class="btn-secondary">Sign out</button>
       <p id="app-version" class="muted version"></p>
+    </section>
+
+    <section id="song-sheet" class="sheet tall" role="dialog" aria-label="Song details" hidden>
+      <div class="sheet-grip"></div>
+      <h2 class="sheet-title">Song details</h2>
+      <p id="song-video" class="muted song-video"></p>
+      <label class="sheet-sub" for="song-name">Song</label>
+      <input id="song-name" class="song-input" type="text" maxlength="120" autocomplete="off" />
+      <label class="sheet-sub" for="song-artist">Artist</label>
+      <input id="song-artist" class="song-input" type="text" maxlength="120" autocomplete="off" />
+      <button id="song-guess" class="btn-ghost song-guess" type="button">Guess from the video title</button>
+      <h3 class="sheet-sub">Tags</h3>
+      <div id="song-tags" class="lib-tags wrap"></div>
+      <div class="song-newtag-row">
+        <input id="song-newtag" class="song-input" type="text" maxlength="24" placeholder="New tag (e.g. fingerstyle)" autocomplete="off" />
+        <button id="song-addtag" class="btn-secondary" type="button">Add</button>
+      </div>
+      <button id="song-save" class="btn-primary" type="button">Save</button>
+      <button id="song-remove" class="btn-ghost song-remove" type="button">Remove from library</button>
+    </section>
+
+    <section id="pick-note-sheet" class="sheet" role="dialog" aria-label="Which note?" hidden>
+      <div class="sheet-grip"></div>
+      <h2 class="sheet-title">Which note is wrong?</h2>
+      <div id="pick-note-list" class="pick-note-list"></div>
     </section>
 
     <section id="chord-sheet" class="sheet" role="dialog" aria-label="Chord shape" hidden>

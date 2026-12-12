@@ -29,6 +29,14 @@ export interface Fixes {
   screen?: ScreenTab;
   /** Your practice on this lesson (see src/practice/progress.ts). */
   progress?: Progress;
+  /** Song details you set in the library. */
+  info?: SongInfo;
+}
+
+export interface SongInfo {
+  song?: string;
+  artist?: string;
+  tags?: string[];
 }
 
 export interface Progress {

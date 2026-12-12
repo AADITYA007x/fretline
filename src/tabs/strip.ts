@@ -511,6 +511,17 @@ function addAtNow(): void {
   openEditor({ id: newNoteId(), t, string: near?.string ?? 1, fret: near?.fret ?? 0, source: "you" });
 }
 
+/** Fix a note picked in My notes. */
+export function editNoteById(id: string): void {
+  const n = findNote(id);
+  if (n) openEditor(n);
+}
+
+/** The notes with these ids, for choosing which one to fix. */
+export function notesById(ids: string[]): TabNote[] {
+  return ids.map((id) => findNote(id)).filter((n): n is TabNote => !!n);
+}
+
 /** Fixes arrived from the account for the open lesson. */
 export function reloadFixes(id: string): void {
   if (id !== videoId) return;

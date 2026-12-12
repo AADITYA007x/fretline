@@ -23,6 +23,8 @@ export interface Cell {
   shape?: number[];
   unsure?: boolean;
   t: number;
+  /** The notes in it (for fixing them from My notes). */
+  ids?: string[];
 }
 
 export interface NoteLine {
@@ -126,6 +128,7 @@ export function toCells(notes: TabNote[], chords: { t: number; name: string }[] 
       const tops = g.map((n) => (n.tech === "slide" ? slid(n, last.get(n.string)) : fretMark(n)));
       cells.push({ top: tops.join("+"), bottom: strings.join("+"), chord, chordShape, unsure, t: g[0].t });
     }
+    cells[cells.length - 1].ids = g.map((n) => n.id);
     for (const n of g) if (n.tech !== "mute") last.set(n.string, n.fret);
   }
   return cells;
@@ -235,7 +238,8 @@ export function cellHtml(c: Cell, extra = ""): string {
   const chord = c.chord ? `<span class="nb-cell nb-chordtag" role="button" tabindex="0" data-chord="${escapeHtml(c.chord)}" data-shape="${(c.chordShape ?? []).join(",")}" aria-label="Chord ${escapeHtml(c.chord)}: show the shape"><span class="nb-top">[${escapeHtml(c.chord)}]</span><span class="nb-bottom">&nbsp;</span></span>` : "";
   const mark = c.mark && c.mark !== "hold" ? `<span class="nb-mark">${escapeHtml(c.mark)}</span>` : "";
   const shapeAttr = c.shape ? ` role="button" tabindex="0" data-shape="${c.shape.join(",")}" aria-label="Held shape: show it"` : "";
-  return `${chord}<span class="${cls}"${shapeAttr}>${mark}<span class="nb-top">${escapeHtml(c.top)}</span><span class="nb-bottom">${escapeHtml(c.bottom) || "&nbsp;"}</span></span>`;
+  const ids = c.ids?.length ? ` data-ids="${escapeHtml(c.ids.join(" "))}"` : "";
+  return `${chord}<span class="${cls}"${shapeAttr}${ids}>${mark}<span class="nb-top">${escapeHtml(c.top)}</span><span class="nb-bottom">${escapeHtml(c.bottom) || "&nbsp;"}</span></span>`;
 }
 
 /** His words, cut to a line or two. */

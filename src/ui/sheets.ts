@@ -12,6 +12,8 @@ export function openSheet(id: string, onClose?: () => void): void {
   if (onClose) closeHandlers.set(id, onClose);
   $(id).hidden = false;
   $("sheet-backdrop").hidden = false;
+  // the page behind stays still: only the sheet scrolls
+  document.documentElement.classList.add("sheet-open");
   pushStep("sheet", () => closeSheet(false));
 }
 
@@ -21,6 +23,7 @@ export function closeSheet(fromCode = true): void {
   openId = null;
   $(id).hidden = true;
   $("sheet-backdrop").hidden = true;
+  document.documentElement.classList.remove("sheet-open");
   if (fromCode) removeStep("sheet");
   const fn = closeHandlers.get(id);
   closeHandlers.delete(id);

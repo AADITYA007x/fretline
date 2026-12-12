@@ -1,7 +1,7 @@
 // Lessons: the list, adding by link or Share, and the lesson screen
 // (video, his words as he says them, chapters, transcript).
 import { bus } from "../state";
-import { $, escapeHtml } from "../utils";
+import { $, escapeHtml, storage } from "../utils";
 import { pushStep, removeStep } from "../ui/back";
 import { currentView, showView } from "../ui/nav";
 import { lineAt, pickTrack, toLines, wordAt, wordsFromJson3, type CaptionTrack, type Line } from "./captions";
@@ -21,7 +21,9 @@ import {
 import { LessonPlayer, STATE } from "./yt-player";
 import { notesFromSpeech } from "../tabs/speech";
 import { applyFixes, fromSpoken } from "../tabs/tab";
-import { getFixes } from "../tabs/fixes";
+import { getFixes, saveSongInfo } from "../tabs/fixes";
+import { ago, allTags, cleanTag, DEFAULT_TAGS, displayName, filterRows, guessSong, pct, sortRows, type LibRow, type Sort } from "./library";
+import { closeSheet, openSheet } from "../ui/sheets";
 import { notebookLines } from "../tabs/notebook";
 import { allDays, getProgress, speedLabel, streak, today as todayKey } from "../practice/progress";
 import { clearTab, currentTab, followAgain, initStrip, reloadFixes, render as renderStrip, renderPicture, setStepMode, setTab, stepCancelHold, stepMode, stepTick, type StripControls } from "../tabs/strip";
@@ -171,33 +173,220 @@ function renderToday(): void {
   );
 }
 
+// --- The library ----------------------------------------------------------------------
+
+const LIB = "fretline:library";
+let lib = storage.get<{ query: string; tag: string | null; sort: Sort }>(LIB, { query: "", tag: null, sort: "recent" });
+
+function libRows(): LibRow[] {
+  return lessons().map((l) => {
+    const fixes = getFixes(l.videoId);
+    const p = getProgress(l.videoId);
+    const screen = fixes.screen?.notes.length ? fixes.screen : null;
+    const total = screen ? notebookLines(applyFixes(screen.notes, fixes), screen.chords ?? []).length : (p.total ?? 0);
+    const bests = Object.values(p.best ?? {});
+    return {
+      id: l.videoId,
+      title: l.title,
+      song: fixes.info?.song ?? "",
+      artist: fixes.info?.artist ?? "",
+      teacher: l.uploader,
+      thumbnail: l.thumbnail,
+      durationSec: l.durationSec,
+      positionSec: l.positionSec,
+      tags: fixes.info?.tags ?? [],
+      kind: screen ? "tab" : total ? "steps" : "none",
+      total,
+      done: (p.done ?? []).filter((n) => n <= total).length,
+      best: bests.length ? Math.max(...bests) : undefined,
+      lastAt: p.last?.at ?? 0,
+      addedAt: l.addedAt,
+      openedAt: l.openedAt,
+    } satisfies LibRow;
+  });
+}
+
+function statusText(r: LibRow): string {
+  const parts: string[] = [];
+  if (r.kind === "tab") parts.push(`${r.done} of ${r.total} lines done`);
+  else if (r.kind === "steps") parts.push(`${r.done} of ${r.total} steps done`);
+  else parts.push("No tab read yet");
+  if (r.best !== undefined) parts.push(`best ${speedLabel(r.best)}`);
+  if (r.lastAt) parts.push(`practised ${ago(r.lastAt)}`);
+  return parts.join(" · ");
+}
+
+function renderLibraryBar(rows: LibRow[]): void {
+  $("library").hidden = rows.length === 0;
+  $("lib-count").textContent = rows.length ? `${rows.length} song${rows.length === 1 ? "" : "s"}` : "";
+  const search = $("lib-search") as HTMLInputElement;
+  if (search.value !== lib.query) search.value = lib.query;
+  ($("lib-sort") as HTMLSelectElement).value = lib.sort;
+  const tags = allTags(rows).filter((t) => DEFAULT_TAGS.includes(t) || rows.some((r) => r.tags.includes(t)));
+  if (lib.tag && !tags.includes(lib.tag)) lib.tag = null;
+  $("lib-tags").innerHTML = [`<button type="button" class="lib-tag" data-tag="" aria-pressed="${!lib.tag}">All</button>`, ...tags.map((t) => `<button type="button" class="lib-tag" data-tag="${escapeHtml(t)}" aria-pressed="${lib.tag === t}">${escapeHtml(t)}</button>`)].join("");
+}
+
 function renderList(): void {
   renderToday();
   const list = lessons();
   $("lessons-empty").hidden = list.length > 0;
+  const all = libRows();
+  renderLibraryBar(all);
+  const rows = sortRows(filterRows(all, lib.query, lib.tag), lib.sort);
+  $("lib-none").hidden = !all.length || rows.length > 0;
   const host = $("lesson-list");
-  host.innerHTML = "";
-  for (const l of list) {
-    const row = document.createElement("div");
-    row.className = "lesson-row";
-    const progress = l.durationSec ? Math.min(100, (l.positionSec / l.durationSec) * 100) : 0;
-    row.innerHTML = `
-      <button type="button" class="lesson-open">
-        <span class="thumb">${l.thumbnail ? `<img src="${escapeHtml(l.thumbnail)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
-          ${l.durationSec ? `<span class="thumb-time">${formatTime(l.durationSec)}</span>` : ""}
-          <span class="thumb-progress" style="width:${progress.toFixed(1)}%"></span></span>
-        <span class="lesson-meta"><b>${escapeHtml(l.title)}</b><span class="muted">${escapeHtml(l.uploader)}</span></span>
-      </button>
-      <button type="button" class="row-action lesson-remove" aria-label="Remove ${escapeHtml(l.title)}">Remove</button>`;
-    row.querySelector(".lesson-open")!.addEventListener("click", () => void openLesson(l.videoId));
-    row.querySelector(".lesson-remove")!.addEventListener("click", () => {
-      if (!confirm(`Remove "${l.title}" from your lessons?`)) return;
-      removeLesson(l.videoId);
-      void tabScan.deleteImages({ videoId: l.videoId }).catch(() => {});
-      renderList();
-    });
-    host.appendChild(row);
-  }
+  host.innerHTML = rows
+    .map((r) => {
+      const progress = r.durationSec ? Math.min(100, (r.positionSec / r.durationSec) * 100) : 0;
+      const who = [r.artist, r.teacher && r.teacher !== r.artist ? `lesson by ${r.teacher}` : ""].filter(Boolean).join(" · ");
+      return `<div class="lesson-row lib-card" data-id="${escapeHtml(r.id)}">
+  <button type="button" class="lesson-open">
+    <span class="thumb">${r.thumbnail ? `<img src="${escapeHtml(r.thumbnail)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+      ${r.durationSec ? `<span class="thumb-time">${formatTime(r.durationSec)}</span>` : ""}
+      <span class="thumb-progress" style="width:${progress.toFixed(1)}%"></span></span>
+    <span class="lesson-meta"><b>${escapeHtml(displayName(r))}</b><span class="muted">${escapeHtml(who || r.title)}</span>
+      <span class="lib-status">${escapeHtml(statusText(r))}</span>
+      ${r.total ? `<span class="today-bar lib-bar-done" aria-label="${pct(r)}% done"><span style="width:${pct(r)}%"></span></span>` : ""}
+      ${r.tags.length ? `<span class="lib-card-tags">${r.tags.map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</span>` : ""}</span>
+  </button>
+  <div class="lib-actions">
+    ${r.total ? `<button type="button" class="row-action lib-notes">My notes</button><button type="button" class="row-action lib-practice">Practice</button>` : ""}
+    <button type="button" class="row-action lib-edit" aria-label="Details for ${escapeHtml(displayName(r))}">Details</button>
+  </div>
+</div>`;
+    })
+    .join("");
+}
+
+/** Open a lesson straight onto My notes. */
+async function openNotes(id: string): Promise<void> {
+  await openLesson(id);
+  document.querySelector<HTMLElement>('.lesson-tabs button[data-pane="notebook"]')?.click();
+}
+
+/** Open a lesson and Practice its next line (a talk lesson's notes come with its captions: wait for them). */
+function practiceSong(id: string, line: number): void {
+  void openLesson(id);
+  const since = Date.now();
+  const go = () => {
+    if (current?.videoId !== id) return;
+    if (currentTab().notes.length || Date.now() - since > 8000) practiceAt({ line });
+    else setTimeout(go, 150);
+  };
+  go();
+}
+
+function nextLine(id: string): number {
+  const r = libRows().find((x) => x.id === id);
+  const p = getProgress(id);
+  if (!r?.total) return 1;
+  for (let n = 1; n <= r.total; n++) if (!p.done.includes(n)) return n;
+  return 1;
+}
+
+// The details sheet: song name, artist, tags; remove.
+let editingId: string | null = null;
+let editingTags: string[] = [];
+
+function renderSongTags(): void {
+  const rows = libRows();
+  const tags = [...new Set([...allTags(rows), ...editingTags])];
+  $("song-tags").innerHTML = tags.map((t) => `<button type="button" class="lib-tag" data-tag="${escapeHtml(t)}" aria-pressed="${editingTags.includes(t)}">${escapeHtml(t)}</button>`).join("");
+}
+
+function openDetails(id: string): void {
+  const l = getLesson(id);
+  if (!l) return;
+  const info = getFixes(id).info ?? {};
+  editingId = id;
+  editingTags = [...(info.tags ?? [])];
+  ($("song-name") as HTMLInputElement).value = info.song ?? "";
+  ($("song-artist") as HTMLInputElement).value = info.artist ?? "";
+  ($("song-name") as HTMLInputElement).placeholder = guessSong(l.title).song;
+  $("song-video").textContent = `Video: ${l.title}${l.uploader ? ` · ${l.uploader}` : ""}`;
+  ($("song-newtag") as HTMLInputElement).value = "";
+  renderSongTags();
+  openSheet("song-sheet", () => (editingId = null));
+}
+
+function saveDetails(): void {
+  if (!editingId) return;
+  const song = ($("song-name") as HTMLInputElement).value.trim().slice(0, 120);
+  const artist = ($("song-artist") as HTMLInputElement).value.trim().slice(0, 120);
+  saveSongInfo(editingId, { song: song || undefined, artist: artist || undefined, tags: editingTags.length ? editingTags : undefined });
+  closeSheet();
+  renderList();
+  bus.emit("toast", "Saved");
+}
+
+function initLibrary(): void {
+  const save = () => storage.set(LIB, lib);
+  $("lib-search").addEventListener("input", () => {
+    lib.query = ($("lib-search") as HTMLInputElement).value;
+    save();
+    renderList();
+  });
+  $("lib-sort").addEventListener("change", () => {
+    lib.sort = ($("lib-sort") as HTMLSelectElement).value as Sort;
+    save();
+    renderList();
+  });
+  $("lib-tags").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>(".lib-tag");
+    if (!b) return;
+    lib.tag = b.dataset.tag || null;
+    save();
+    renderList();
+  });
+  $("lesson-list").addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const card = t.closest<HTMLElement>(".lib-card");
+    if (!card) return;
+    const id = card.dataset.id!;
+    if (t.closest(".lib-notes")) void openNotes(id);
+    else if (t.closest(".lib-practice")) practiceSong(id, nextLine(id));
+    else if (t.closest(".lib-edit")) openDetails(id);
+    else if (t.closest(".lesson-open")) void openLesson(id);
+  });
+  $("song-tags").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>(".lib-tag");
+    if (!b) return;
+    const tag = b.dataset.tag!;
+    editingTags = editingTags.includes(tag) ? editingTags.filter((x) => x !== tag) : [...editingTags, tag];
+    renderSongTags();
+  });
+  const addTag = () => {
+    const tag = cleanTag(($("song-newtag") as HTMLInputElement).value);
+    if (tag && !editingTags.includes(tag)) editingTags.push(tag);
+    ($("song-newtag") as HTMLInputElement).value = "";
+    renderSongTags();
+  };
+  $("song-addtag").addEventListener("click", addTag);
+  $("song-newtag").addEventListener("keydown", (e) => {
+    if ((e as KeyboardEvent).key === "Enter") {
+      e.preventDefault();
+      addTag();
+    }
+  });
+  $("song-guess").addEventListener("click", () => {
+    const l = editingId ? getLesson(editingId) : undefined;
+    if (!l) return;
+    const g = guessSong(l.title);
+    ($("song-name") as HTMLInputElement).value = g.song;
+    ($("song-artist") as HTMLInputElement).value = g.artist;
+  });
+  $("song-save").addEventListener("click", saveDetails);
+  $("song-remove").addEventListener("click", () => {
+    const id = editingId;
+    const l = id ? getLesson(id) : undefined;
+    if (!id || !l) return;
+    if (!confirm(`Remove "${l.title}" from your library? Its tab and progress stay in your account if you add it again.`)) return;
+    closeSheet();
+    removeLesson(id);
+    void tabScan.deleteImages({ videoId: id }).catch(() => {});
+    renderList();
+  });
 }
 
 function showListError(msg: string): void {
@@ -580,6 +769,7 @@ function closeLesson(fromCode = true): void {
 }
 
 export function initLessons(): void {
+  initLibrary();
   renderList();
   initStrip();
   initNotebook(jump, () => current?.title || "Fretline tab");
