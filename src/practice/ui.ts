@@ -628,9 +628,28 @@ function watchStop(): void {
  */
 function stopPoint(last: number, nextT: number | undefined, rate: number, first: number): number {
   if (nextT === undefined) return last + 0.5;
-  const carry = Math.max(0, stopLag - 0.15) * rate;
-  return Math.max(last + 0.08 - carry, first + 0.3 * rate - carry, nextT - stopLag * rate);
+  // Aim to be quiet halfway to the next note, not just before it: the sound
+  // comes out of the phone a little after the player's clock (and the tab's
+  // note times can run a touch late), which let the next note's start slip in.
+  const quiet = Math.min(nextT - 0.1, last + Math.max(0.1, (nextT - last) / 2));
+  // but the part's own last note must still start: the clock (which stops
+  // about stopLag − 0.1 after the ask, see watchStop) gets past it first
+  const carry = Math.max(0, stopLag - 0.1) * rate;
+  const lastSounds = last + 0.06 - carry;
+  return Math.max(lastSounds, first + 0.3 * rate - carry, quiet - (stopLag + soundDelay()) * rate);
 }
+
+/** How long sound takes to come out of this phone (speaker or earbuds), as far as it says. */
+let outLatency = 0;
+function soundDelay(): number {
+  return Math.min(0.35, 0.06 + outLatency);
+}
+void audio()
+  .then((ac) => {
+    const a = ac as AudioContext & { outputLatency?: number };
+    outLatency = a.outputLatency || a.baseLatency || 0;
+  })
+  .catch(() => {});
 
 /** The part in bits of half a bar (a bar or two when that's too quick to take in). */
 function chunksOf(rate: number): { from: number; to: number }[] {
