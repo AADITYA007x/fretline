@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
@@ -17,6 +18,16 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TabScanPlugin.class);
         super.onCreate(savedInstanceState);
         handleShare(getIntent());
+
+        // A big font size in Android's settings enlarges the text, up to 115%,
+        // so it's still bigger but the layout holds (bigger "display size" is
+        // handled by the layout itself: every screen fits down to 280 px wide).
+        WebView view = bridge != null ? bridge.getWebView() : null;
+        if (view != null) {
+            WebSettings settings = view.getSettings();
+            int scaled = Math.round(getResources().getConfiguration().fontScale * 100);
+            settings.setTextZoom(Math.max(100, Math.min(scaled, 115)));
+        }
 
         // Back button: let the app go back one step (close a sheet, leave a
         // lesson…). At the home screen, minimize instead of closing.

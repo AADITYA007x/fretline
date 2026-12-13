@@ -935,6 +935,12 @@ export function initPractice(controls: PracticeControls): void {
   });
   // tap the note card to skip a note you can't get (while it listens)
   $("pr-note-card").addEventListener("click", skipWait);
+  $("pr-settings-btn").addEventListener("click", () => {
+    const open = $("pr-settings").hidden;
+    $("pr-settings").hidden = !open;
+    $("pr-settings-btn").setAttribute("aria-expanded", String(open));
+    if (open) $("pr-settings").scrollIntoView({ block: "start", behavior: "smooth" });
+  });
   $("pr-line").addEventListener("click", (e) => {
     const el = shapeTarget(e.target);
     if (el) showShape(el);

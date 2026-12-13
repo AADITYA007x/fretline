@@ -176,9 +176,8 @@ function moduleCard(m: Module): string {
   const chip = m.doors ? "Map" : m.soon ? "Coming in an update" : m.optional ? "Optional" : done === total && total ? "Done" : "";
   return `<button type="button" class="mod-card${m.soon ? " soon" : ""}${m.doors ? " doors" : ""}" data-module="${m.id}" style="--hue:${m.hue}">
   <span class="mod-n">${m.n}</span>
-  <span class="mod-text"><span class="mod-title">${escapeHtml(m.title)}</span><span class="mod-tag">${escapeHtml(m.tagline)}</span>
+  <span class="mod-text">${chip ? `<span class="mod-chip">${chip}</span>` : ""}<span class="mod-title">${escapeHtml(m.title)}</span><span class="mod-tag">${escapeHtml(m.tagline)}</span>
   ${total ? `<span class="mod-bar"><i style="width:${Math.round((100 * done) / total)}%"></i></span><span class="mod-count">${done} of ${total} lessons · ${m.chapters.length} chapters</span>` : m.soon ? `<span class="mod-count">${m.soon.chapters.length} chapters planned</span>` : `<span class="mod-count">${m.doors?.length ?? 0} doors</span>`}</span>
-  ${chip ? `<span class="mod-chip">${chip}</span>` : ""}
 </button>`;
 }
 

@@ -5,6 +5,11 @@ import { fakeMic, fakeLessonInfo, fakeNative, fakeSupabase, fakeTabScan, fakeYou
 const CAPTIONS = readFileSync("tests/fixtures/lesson-captions.json3", "utf8");
 const yt = (page: Page) => page.evaluate(() => ((window as any).__yt?.getCurrentTime() as number) ?? -1);
 
+/** Practice's settings fold away behind a button. */
+async function openPracticeSettings(page: import("@playwright/test").Page): Promise<void> {
+  if ((await page.getAttribute("#pr-settings-btn", "aria-expanded")) !== "true") await page.click("#pr-settings-btn");
+}
+
 test.beforeEach(async ({ page }) => {
   await fakeSupabase(page);
   await signedIn(page);
@@ -448,6 +453,7 @@ test.describe("reading tab from the video", () => {
     await page.click("#pr-next-line");
     await expect(page.locator("#pr-from")).toHaveValue("2");
     // stop at 0.75×
+    await openPracticeSettings(page);
     await page.click('.pr-seg[data-opt="goal"] button[data-v="0.75"]');
     await expect(page.locator(".pr-rung")).toHaveText(["1 by 1", "0.25×", "0.5×", "0.75×"]);
     // back closes it
@@ -496,6 +502,7 @@ test.describe("reading tab from the video", () => {
     await expect(page.locator(".toast")).toContainText("1 of 3 right first time", { timeout: 4000 });
     // at 0.25× it's the same game with Fretline's own pluck: it plays the bit, goes quiet, you play it back
     await page.click("#pr-play");
+    await openPracticeSettings(page);
     await page.click('.pr-seg[data-opt="start"] button[data-v="0.25"]');
     await expect(page.locator(".pr-rung.now")).toHaveText("0.25×");
     await expect(page.locator("#pr-stage")).toContainText("Fretline's pluck plays a bit, then you");
@@ -522,6 +529,7 @@ test.describe("reading tab from the video", () => {
     await expect(page.locator(".toast")).toContainText("heard 1 of 3", { timeout: 8000 });
     // at 0.5× (the video's sound): it plays the part, stops, and you play it back
     await page.click("#pr-play");
+    await openPracticeSettings(page);
     await page.click('.pr-seg[data-opt="start"] button[data-v="0.5"]');
     await expect(page.locator("#pr-stage")).toContainText("video sound plays a bit, then you");
     await page.click("#pr-play");
@@ -834,6 +842,7 @@ test.describe("a talk-through lesson (no tab on screen): steps", () => {
     await expect(page.locator("#pr-watch")).toBeVisible();
     await expect(page.locator("#pr-sound-row")).toBeHidden();
     await expect(page.locator("#pr-hint-talk")).toBeVisible();
+    await openPracticeSettings(page);
     await page.click('.pr-seg[data-opt="start"] button[data-v="0.5"]');
     await expect(page.locator("#pr-stage")).toContainText("Fretline's pluck");
     await page.click("#pr-play");

@@ -237,6 +237,7 @@ test("metronome under the tuner: beats a minute, beats in a bar, dots follow the
   await fakeSupabase(page);
   await signedIn(page);
   await page.goto("/");
+  await page.click('#tool-switch button[data-tool="metro"]');
   await page.click("#metro-up");
   await expect(page.locator("#metro-bpm")).toHaveText("91");
   await page.click('#metro-beats button[data-v="3"]');

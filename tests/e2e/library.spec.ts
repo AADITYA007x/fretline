@@ -40,13 +40,19 @@ test("Library: songs with status; details, tags, search, sort", async ({ page },
   await expect(believer.locator(".lib-status")).toContainText("best 0.75×");
   await expect(believer.locator(".lib-status")).toContainText("practised today");
 
-  // details: guess from the title, a tag of your own
-  await believer.locator(".lib-edit").click();
+  // details: guessed from the title straight away, with "Learning" ticked; a tag of your own
+  await believer.locator(".lib-more").click();
+  await expect(page.locator("#song-actions")).toBeVisible();
+  await page.click("#sa-details");
   await expect(page.locator("#song-sheet")).toBeVisible();
-  await page.click("#song-guess");
+  await expect(page.locator("#song-fresh")).toBeVisible();
   await expect(page.locator("#song-name")).toHaveValue("Believer");
   await expect(page.locator("#song-artist")).toHaveValue("Imagine Dragons");
-  await page.locator('#song-tags .lib-tag[data-tag="Learning"]').click();
+  await expect(page.locator('#song-tags .lib-tag[data-tag="Learning"]')).toHaveAttribute("aria-pressed", "true");
+  // swap and swap back
+  await page.click("#song-swap");
+  await expect(page.locator("#song-name")).toHaveValue("Imagine Dragons");
+  await page.click("#song-swap");
   await page.fill("#song-newtag", "fingerstyle");
   await page.click("#song-addtag");
   await expect(page.locator('#song-tags .lib-tag[data-tag="fingerstyle"]')).toHaveAttribute("aria-pressed", "true");
@@ -88,7 +94,8 @@ test("Library: songs with status; details, tags, search, sort", async ({ page },
 
 test("Library: My notes and Practice straight from a song; fix a note from My notes", async ({ page }, info) => {
   const believer = page.locator('.lib-card[data-id="2Lq784V-KPw"]');
-  await believer.locator(".lib-notes").click();
+  await believer.locator(".lib-more").click();
+  await page.click("#sa-notes");
   await expect(page.locator("#pane-notebook")).toBeVisible();
   await expect(page.locator("#nb-lines .nb-line").first()).toBeVisible();
 
@@ -110,14 +117,16 @@ test("Library: My notes and Practice straight from a song; fix a note from My no
 
   // Practice from the library opens on the next line (line 1 is done → 2)
   await page.click("#lesson-back");
-  await believer.locator(".lib-practice").click();
+  await believer.locator(".lib-more").click();
+  await page.click("#sa-practice");
   await expect(page.locator("#practice")).toBeVisible();
   await expect(page.locator("#pr-from")).toHaveValue("2");
 });
 
 test("Library: remove from the details sheet", async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
-  await page.locator('.lib-card[data-id="xQeTnbcCvLQ"] .lib-edit').click();
+  await page.locator('.lib-card[data-id="xQeTnbcCvLQ"] .lib-more').click();
+  await page.click("#sa-details");
   await page.click("#song-remove");
   await expect(page.locator(".lib-card")).toHaveCount(1);
   await expect(page.locator("#lib-count")).toHaveText("1 song");

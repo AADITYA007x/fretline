@@ -10,6 +10,7 @@ import { initMenu } from "./ui/menu";
 import { initNav } from "./ui/nav";
 import { initSheets } from "./ui/sheets";
 import { initTheme } from "./ui/theme";
+import { initSelects, themeSelects } from "./ui/select";
 import { initToast } from "./ui/toast";
 import { initUpdate } from "./ui/update";
 import { initTuner, stopTuner } from "./tuner/ui";
@@ -28,6 +29,8 @@ initTuner();
 initMetronome();
 initLessons();
 initLearn();
+initSelects();
+themeSelects(["lesson-speed", "pr-from", "pr-to"]);
 initNav(); // after the tuner, so it hears which section opens first
 initUpdate();
 initSync();

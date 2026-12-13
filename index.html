@@ -205,6 +205,10 @@
               <b>Practice</b>
               <span id="pr-title" class="muted"></span>
             </div>
+            <button id="pr-settings-btn" class="pr-settings-btn" type="button" aria-expanded="false" aria-controls="pr-settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+              <span>Settings</span>
+            </button>
           </div>
           <div class="pr-part">
             <button id="pr-prev-line" class="ctl small" type="button" aria-label="Previous line">◀</button>
@@ -231,6 +235,8 @@
             </button>
             <button id="pr-up" class="ctl" type="button" aria-label="Step up">Up ▶</button>
           </div>
+          <p id="pr-hint-talk" class="pr-hint muted" hidden>This lesson has no tab on screen, so the notes are the ones he names, and his words give no rhythm: a step is played evenly, one note a beat, at the tempo under Click (1× is that tempo). Watch him for how it really goes.</p>
+          <div id="pr-settings" class="pr-settings" hidden>
           <div class="pr-opts">
             <div class="pr-opt"><span>Start</span><div class="seg pr-seg" role="group" data-opt="start"><button type="button" data-v="step">1 by 1</button><button type="button" data-v="0.25">0.25×</button><button type="button" data-v="0.5">0.5×</button></div></div>
             <div class="pr-opt"><span>Goal</span><div class="seg pr-seg" role="group" data-opt="goal"><button type="button" data-v="0.5">0.5×</button><button type="button" data-v="0.75">0.75×</button><button type="button" data-v="1">1×</button></div></div>
@@ -247,8 +253,9 @@
             <button id="pr-bpm-up" class="ctl small" type="button" aria-label="Faster beat">+</button>
             <button id="pr-tap" class="ctl small" type="button">Tap</button>
           </div>
-          <p id="pr-hint-talk" class="pr-hint muted" hidden>This lesson has no tab on screen, so the notes are the ones he names, and his words give no rhythm: a step is played evenly, one note a beat, at the tempo under Click (1× is that tempo). Watch him for how it really goes.</p>
+          
           <p class="pr-hint muted">Below 0.5× you hear Fretline's own pluck (clear, one note at a time); from 0.5× the video's sound. Fingers are a suggestion: the video's tab doesn't say which. Listen to me: in 1 by 1 it plays a note and waits until it hears you play it; at every other speed it plays a bit (about half a bar), goes quiet, and you play it back. Notes turn green when heard; tap the note to skip one. No earphones needed.</p>
+          </div>
         </section>
 
         <section id="view-learn" class="view" hidden>
@@ -256,6 +263,11 @@
         </section>
 
         <section id="view-tuner" class="view">
+          <div class="seg tool-switch" id="tool-switch" role="tablist" aria-label="Tuner or metronome">
+            <button type="button" role="tab" data-tool="tuner" aria-selected="true">Tuner</button>
+            <button type="button" role="tab" data-tool="metro" aria-selected="false">Metronome</button>
+          </div>
+          <div id="tool-tuner" class="tool">
           <div class="tuner-head">
             <button id="tuning-btn" class="tuning-btn" aria-haspopup="dialog">
               <span id="tuning-instrument" class="tuning-instrument">Guitar</span>
@@ -299,8 +311,9 @@
           </p>
           <button id="listen-btn" class="btn-primary listen-btn">Start listening</button>
           <p id="mic-error" class="form-error" hidden></p>
+          </div>
 
-          <section class="metro" aria-label="Metronome">
+          <section id="tool-metro" class="metro tool" aria-label="Metronome" hidden>
             <div class="metro-head">
               <h2>Metronome</h2>
               <div id="metro-dots" class="metro-dots" aria-hidden="true"></div>
@@ -373,11 +386,15 @@
       <div class="sheet-grip"></div>
       <h2 class="sheet-title">Song details</h2>
       <p id="song-video" class="muted song-video"></p>
+      <p id="song-fresh" class="song-fresh" hidden>Guessed from the video title. Check it: titles put the song and the artist either way round.</p>
       <label class="sheet-sub" for="song-name">Song</label>
       <input id="song-name" class="song-input" type="text" maxlength="120" autocomplete="off" />
       <label class="sheet-sub" for="song-artist">Artist</label>
       <input id="song-artist" class="song-input" type="text" maxlength="120" autocomplete="off" />
-      <button id="song-guess" class="btn-ghost song-guess" type="button">Guess from the video title</button>
+      <div class="song-tools">
+        <button id="song-swap" class="btn-ghost" type="button">⇅ Swap song and artist</button>
+        <button id="song-guess" class="btn-ghost" type="button">Guess again</button>
+      </div>
       <h3 class="sheet-sub">Tags</h3>
       <div id="song-tags" class="lib-tags wrap"></div>
       <div class="song-newtag-row">
@@ -386,6 +403,24 @@
       </div>
       <button id="song-save" class="btn-primary" type="button">Save</button>
       <button id="song-remove" class="btn-ghost song-remove" type="button">Remove from library</button>
+    </section>
+
+    <section id="song-actions" class="sheet" role="dialog" aria-label="Song" hidden>
+      <div class="sheet-grip"></div>
+      <h2 id="sa-title" class="sheet-title"></h2>
+      <p id="sa-sub" class="muted sa-sub"></p>
+      <div class="sort-list">
+        <button id="sa-open" type="button" class="sort-opt">▶ Open the lesson</button>
+        <button id="sa-notes" type="button" class="sort-opt">My notes</button>
+        <button id="sa-practice" type="button" class="sort-opt">Practice the next line</button>
+        <button id="sa-details" type="button" class="sort-opt">Details: name, artist, tags</button>
+      </div>
+    </section>
+
+    <section id="pick-sheet" class="sheet" role="dialog" aria-label="Choose" hidden>
+      <div class="sheet-grip"></div>
+      <h2 id="pick-title" class="sheet-title">Choose</h2>
+      <div id="pick-list" class="sort-list pick-list"></div>
     </section>
 
     <section id="sort-sheet" class="sheet" role="dialog" aria-label="Sort songs" hidden>

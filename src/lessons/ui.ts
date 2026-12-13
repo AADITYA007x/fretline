@@ -248,15 +248,12 @@ function renderList(): void {
     <span class="thumb">${r.thumbnail ? `<img src="${escapeHtml(r.thumbnail)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
       ${r.durationSec ? `<span class="thumb-time">${formatTime(r.durationSec)}</span>` : ""}
       <span class="thumb-progress" style="width:${progress.toFixed(1)}%"></span></span>
-    <span class="lesson-meta"><b>${escapeHtml(displayName(r))}</b><span class="muted">${escapeHtml(who || r.title)}</span>
+    <span class="lesson-meta"><b>${escapeHtml(displayName(r))}</b><span class="lib-who">${escapeHtml(who || r.title)}</span>
       <span class="lib-status">${escapeHtml(statusText(r))}</span>
-      ${r.total ? `<span class="today-bar lib-bar-done" aria-label="${pct(r)}% done"><span style="width:${pct(r)}%"></span></span>` : ""}
+      ${r.total ? `<span class="lib-line" aria-label="${pct(r)}% done"><span style="width:${pct(r)}%"></span></span>` : ""}
       ${r.tags.length ? `<span class="lib-card-tags">${r.tags.map((t) => `<span>${escapeHtml(t)}</span>`).join("")}</span>` : ""}</span>
   </button>
-  <div class="lib-actions">
-    ${r.total ? `<button type="button" class="row-action lib-notes">My notes</button><button type="button" class="row-action lib-practice">Practice</button>` : ""}
-    <button type="button" class="row-action lib-edit" aria-label="Details for ${escapeHtml(displayName(r))}">Details</button>
-  </div>
+  <button type="button" class="lib-more" aria-label="More for ${escapeHtml(displayName(r))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
 </div>`;
     })
     .join("");
@@ -288,6 +285,33 @@ function nextLine(id: string): number {
   return 1;
 }
 
+// "⋯" on a song: My notes, Practice, Details.
+let actionsId: string | null = null;
+
+function openActions(id: string): void {
+  const r = libRows().find((x) => x.id === id);
+  if (!r) return;
+  actionsId = id;
+  $("sa-title").textContent = displayName(r);
+  $("sa-sub").textContent = statusText(r);
+  ($("sa-notes") as HTMLButtonElement).hidden = !r.total;
+  ($("sa-practice") as HTMLButtonElement).hidden = !r.total;
+  openSheet("song-actions", () => (actionsId = null));
+}
+
+function initActions(): void {
+  const act = (fn: (id: string) => void) => () => {
+    const id = actionsId;
+    if (!id) return;
+    closeSheet();
+    setTimeout(() => fn(id), 220);
+  };
+  $("sa-open").addEventListener("click", act((id) => void openLesson(id)));
+  $("sa-notes").addEventListener("click", act((id) => void openNotes(id)));
+  $("sa-practice").addEventListener("click", act((id) => practiceSong(id, nextLine(id))));
+  $("sa-details").addEventListener("click", act((id) => openDetails(id)));
+}
+
 // The details sheet: song name, artist, tags; remove.
 let editingId: string | null = null;
 let editingTags: string[] = [];
@@ -303,9 +327,13 @@ function openDetails(id: string): void {
   if (!l) return;
   const info = getFixes(id).info ?? {};
   editingId = id;
-  editingTags = [...(info.tags ?? [])];
-  ($("song-name") as HTMLInputElement).value = info.song ?? "";
-  ($("song-artist") as HTMLInputElement).value = info.artist ?? "";
+  // never set yet: start from a guess (you correct it) and the "Learning" tag
+  const fresh = !info.song && !info.artist && !info.tags;
+  const guess = guessSong(l.title);
+  editingTags = fresh ? ["Learning"] : [...(info.tags ?? [])];
+  ($("song-name") as HTMLInputElement).value = info.song ?? (fresh ? guess.song : "");
+  ($("song-artist") as HTMLInputElement).value = info.artist ?? (fresh ? guess.artist : "");
+  $("song-fresh").hidden = !fresh;
   ($("song-name") as HTMLInputElement).placeholder = guessSong(l.title).song;
   $("song-video").textContent = `Video: ${l.title}${l.uploader ? ` · ${l.uploader}` : ""}`;
   ($("song-newtag") as HTMLInputElement).value = "";
@@ -324,6 +352,7 @@ function saveDetails(): void {
 }
 
 function initLibrary(): void {
+  initActions();
   const save = () => storage.set(LIB, lib);
   $("lib-search").addEventListener("input", () => {
     lib.query = ($("lib-search") as HTMLInputElement).value;
@@ -351,9 +380,7 @@ function initLibrary(): void {
     const card = t.closest<HTMLElement>(".lib-card");
     if (!card) return;
     const id = card.dataset.id!;
-    if (t.closest(".lib-notes")) void openNotes(id);
-    else if (t.closest(".lib-practice")) practiceSong(id, nextLine(id));
-    else if (t.closest(".lib-edit")) openDetails(id);
+    if (t.closest(".lib-more")) openActions(id);
     else if (t.closest(".lesson-open")) void openLesson(id);
   });
   $("song-tags").addEventListener("click", (e) => {
@@ -375,6 +402,11 @@ function initLibrary(): void {
       e.preventDefault();
       addTag();
     }
+  });
+  $("song-swap").addEventListener("click", () => {
+    const a = $("song-name") as HTMLInputElement;
+    const b = $("song-artist") as HTMLInputElement;
+    [a.value, b.value] = [b.value, a.value];
   });
   $("song-guess").addEventListener("click", () => {
     const l = editingId ? getLesson(editingId) : undefined;

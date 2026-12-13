@@ -494,7 +494,23 @@ function saveEditor(): void {
 
 // --- Setup ------------------------------------------------------------------------------------
 
+/** Tuner or metronome: one at a time. */
+function showTool(tool: string): void {
+  $("tool-switch")
+    .querySelectorAll<HTMLElement>("button")
+    .forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tool === tool)));
+  $("tool-tuner").hidden = tool !== "tuner";
+  $("tool-metro").hidden = tool !== "metro";
+  if (tool !== "tuner") stopTuner();
+  storage.set("fretline:tool", tool);
+}
+
 export function initTuner(): void {
+  $("tool-switch").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-tool]");
+    if (b) showTool(b.dataset.tool!);
+  });
+  showTool(storage.get<string>("fretline:tool", "tuner") === "metro" ? "metro" : "tuner");
   drawGauge();
   engine.onReading(onReading);
   bus.on("remotechange", ({ kind }) => {
