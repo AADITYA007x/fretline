@@ -73,6 +73,10 @@ export class LessonPlayer {
   private rate = 1;
   private lastRaw = -1;
   private rawAt = 0;
+  /** Small forward steps of the real clock seen since the last jump. */
+  private moves = 0;
+  /** The last smooth time given out. */
+  private shown = -1;
 
   constructor(
     private host: HTMLElement,
@@ -128,6 +132,8 @@ export class LessonPlayer {
   }
 
   seek(sec: number): void {
+    this.moves = 0;
+    this.shown = -1;
     void this.with((p) => p.seekTo(Math.max(0, sec), true));
   }
 
@@ -153,12 +159,26 @@ export class LessonPlayer {
   smoothTime(): number {
     const raw = this.time();
     const now = performance.now();
+    const playing = this.player?.getPlayerState() === STATE.PLAYING;
     if (raw !== this.lastRaw) {
+      const step = raw - this.lastRaw;
+      this.moves = playing && this.lastRaw >= 0 && step > 0 && step < 1 ? this.moves + 1 : 0;
       this.lastRaw = raw;
       this.rawAt = now;
     }
-    if (this.player?.getPlayerState() !== STATE.PLAYING) return raw;
-    return raw + Math.min(0.5, (now - this.rawAt) / 1000) * this.rate;
+    if (!playing) {
+      this.shown = raw;
+      return raw;
+    }
+    // Guess ahead between the player's coarse updates only once its clock is
+    // really moving: right after a jump it says "playing" while it still
+    // buffers, and guessing then ran ahead and snapped back (the highlight
+    // jumped about on the first notes).
+    const guess = this.moves >= 2 ? raw + Math.min(0.3, (now - this.rawAt) / 1000) * this.rate : raw;
+    // and never step back a little while playing (a real jump is bigger)
+    if (this.shown >= 0 && guess < this.shown && this.shown - guess < 0.3) return this.shown;
+    this.shown = guess;
+    return guess;
   }
 
   duration(): number {

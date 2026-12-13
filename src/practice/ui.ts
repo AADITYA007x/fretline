@@ -117,6 +117,9 @@ interface Landing {
   at: number;
 }
 
+/** Seconds (at the speed played) of silent video before a round's first note. */
+const RUN_UP = 1.2;
+
 function jumpTo(target: number): Landing {
   const l = { stale: ctl?.time() ?? 0, target, at: performance.now() };
   ctl?.seek(target);
@@ -343,7 +346,9 @@ async function startPass(): Promise<void> {
     // before the part aren't heard) and a stop just before the next note
     ctl.mute(true);
     ctl.setRate(r);
-    const from = Math.max(0, t0 - 0.6 * r);
+    // (long enough for the player to settle after the jump before the first
+    // note: right after a jump its clock jumps about, and the highlight with it)
+    const from = Math.max(0, t0 - RUN_UP * r);
     const stopAt = stopPoint(t1, after?.t, r, t0);
     const landing = jumpTo(from);
     ctl.play();
@@ -712,7 +717,7 @@ function nextChunk(): void {
   e.stopAt = stopPoint(last, nextT, e.rate, first);
   e.unmuted = false;
   ctl.mute(true);
-  e.landing = jumpTo(Math.max(0, first - 0.6 * e.rate));
+  e.landing = jumpTo(Math.max(0, first - RUN_UP * e.rate));
   ctl.play();
 }
 

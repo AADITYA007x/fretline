@@ -186,14 +186,16 @@ export async function fakeYouTube(page: Page, opts: { blocked?: string[] } = {})
             let last = Date.now();
             this.timer = setInterval(() => {
               const now = Date.now();
-              if (this.state === 1) { this.t += ((now - last) / 1000) * this.rate; if (this.t >= this.dur) { this.t = this.dur; this.set(0); } }
+              const slow = this.stutterUntil && now < this.stutterUntil ? 0.35 : 1;
+              if (this.state === 1 && !(this.stallUntil && now < this.stallUntil)) { this.t += ((now - last) / 1000) * this.rate * slow; if (this.t >= this.dur) { this.t = this.dur; this.set(0); } }
               last = now;
               this.box.textContent = "video " + o.videoId + " @ " + this.t.toFixed(1);
             }, 20);
           }
           set(s) { this.state = s; this.o.events.onStateChange && this.o.events.onStateChange({ data: s }); }
-          // window.__ytLag = { seek, pause, clock } (ms) makes it slow like the real
-          // player: a jump or a pause lands late, and its clock is only told now and then.
+          // window.__ytLag = { seek, pause, clock, stall, stutter } (ms) makes it slow like the real
+          // player: a jump or a pause lands late, its clock is only told now and then,
+          // and after a jump it says "playing" while its clock stands still (buffering).
           lag(k) { return (window.__ytLag && window.__ytLag[k]) || 0; }
           playVideo() { clearTimeout(this.pausing); this.set(1); }
           pauseVideo() {
@@ -205,6 +207,11 @@ export async function fakeYouTube(page: Page, opts: { blocked?: string[] } = {})
           seekTo(s) {
             const to = Math.max(0, Math.min(this.dur, s));
             const ms = this.lag("seek");
+            const stall = this.lag("stall");
+            if (stall) this.stallUntil = Date.now() + ms + stall;
+            // stutter: then it plays slowly for a while, still saying "playing"
+            const stutter = this.lag("stutter");
+            if (stutter) this.stutterUntil = Date.now() + ms + stall + 600 + stutter;
             if (!ms) { this.t = to; return; }
             setTimeout(() => { this.t = to; }, ms);
           }

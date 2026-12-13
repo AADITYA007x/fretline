@@ -575,6 +575,49 @@ test.describe("reading tab from the video", () => {
     await expect(page.locator("#pr-wait")).toContainText("Keep going: 1 more", { timeout: 3000 });
   });
 
+  test("Practice: the highlight only moves forward through a line, even with a slow, jerky player clock", async ({ page }) => {
+    test.setTimeout(40_000);
+    await fakeSupabase(page);
+    await page.addInitScript(() => {
+      // like the real player after a jump: "playing" while it buffers for 400 ms
+      (window as any).__ytLag = { seek: 300, pause: 900, clock: 250, stall: 400, stutter: 1200 };
+      const n = (t: number, string: number, fret: number) => ({ id: `v${Math.round(t * 100)}-${string}`, t, string, fret, source: "screen" });
+      const notes = [] as object[];
+      for (let i = 0; i < 24; i++) notes.push(n(2 + i * 0.25, 1 + (i % 3), [3, 2, 0, 1][i % 4]));
+      const screen = { at: 1, v: 99, notes, pages: [{ start: 1.5, end: 12, notes: notes.length }], capo: 0 };
+      localStorage.setItem("fretline:fixes:2Lq784V-KPw", JSON.stringify({ edits: {}, added: [], updatedAt: 1, screen }));
+      localStorage.setItem("fretline:practice", JSON.stringify({ start: 0.5, goal: 1, pace: "slow", sound: "auto" }));
+      // record which cell is lit, every animation frame
+      (window as any).__lit = [] as number[];
+      const look = () => {
+        const cells = [...document.querySelectorAll("#pr-line .nb-cell")];
+        const k = cells.findIndex((c) => c.classList.contains("lit"));
+        const a = (window as any).__lit as number[];
+        if (a[a.length - 1] !== k) a.push(k);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/");
+    await page.click('.tab[data-view="lessons"]');
+    await page.fill("#lesson-link", "2Lq784V-KPw");
+    await page.click('#add-lesson-form button[type="submit"]');
+    await page.waitForFunction(() => (window as any).__yt);
+    await page.click("#strip-practice");
+    await page.click("#pr-up");
+    await page.click("#pr-up");
+    await expect(page.locator(".pr-rung.now")).toHaveText("1×");
+    await page.evaluate(() => ((window as any).__lit = []));
+    await page.click("#pr-play");
+    await page.waitForTimeout(6000);
+    const lit = await page.evaluate(() => (window as any).__lit as number[]);
+    // within the first round: once a note lights, the highlight never goes back
+    const round = lit.slice(0, lit.findIndex((k, i) => i > 0 && k === -1 && lit[i - 1] >= 6) + 1 || lit.length);
+    const shown = round.filter((k) => k >= 0);
+    expect(shown.length).toBeGreaterThan(3);
+    for (let i = 1; i < shown.length; i++) expect(shown[i], `lit: ${lit.join(",")}`).toBeGreaterThanOrEqual(shown[i - 1]);
+  });
+
   test("Practice with a slow player (like the real one): rounds aren't skipped, and the stop is learned", async ({ page }) => {
     test.setTimeout(70_000);
     await fakeSupabase(page);
