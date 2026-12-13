@@ -70,12 +70,7 @@
             <input id="lib-search" class="lib-search" type="search" placeholder="Search songs, artists, teachers, tags" aria-label="Search your songs" />
             <div class="lib-bar">
               <div id="lib-tags" class="lib-tags"></div>
-              <select id="lib-sort" class="lib-sort" aria-label="Sort">
-                <option value="recent">Recent</option>
-                <option value="added">Newest added</option>
-                <option value="az">A–Z</option>
-                <option value="progress">Most done</option>
-              </select>
+              <button id="lib-sort" class="lib-sort" type="button" aria-haspopup="dialog" data-v="recent">Recent ▾</button>
             </div>
             <p id="lib-none" class="muted lib-none" hidden>No songs match. Clear the search or pick "All".</p>
           </section>
@@ -391,6 +386,17 @@
       </div>
       <button id="song-save" class="btn-primary" type="button">Save</button>
       <button id="song-remove" class="btn-ghost song-remove" type="button">Remove from library</button>
+    </section>
+
+    <section id="sort-sheet" class="sheet" role="dialog" aria-label="Sort songs" hidden>
+      <div class="sheet-grip"></div>
+      <h2 class="sheet-title">Sort songs by</h2>
+      <div class="sort-list">
+        <button type="button" class="sort-opt" data-v="recent">Recent <span class="muted">(last practised or opened)</span></button>
+        <button type="button" class="sort-opt" data-v="added">Newest added</button>
+        <button type="button" class="sort-opt" data-v="az">A–Z</button>
+        <button type="button" class="sort-opt" data-v="progress">Most done</button>
+      </div>
     </section>
 
     <section id="pick-note-sheet" class="sheet" role="dialog" aria-label="Which note?" hidden>

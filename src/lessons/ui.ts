@@ -221,7 +221,10 @@ function renderLibraryBar(rows: LibRow[]): void {
   $("lib-count").textContent = rows.length ? `${rows.length} song${rows.length === 1 ? "" : "s"}` : "";
   const search = $("lib-search") as HTMLInputElement;
   if (search.value !== lib.query) search.value = lib.query;
-  ($("lib-sort") as HTMLSelectElement).value = lib.sort;
+  const SORT_NAME: Record<Sort, string> = { recent: "Recent", added: "Newest added", az: "A–Z", progress: "Most done" };
+  $("lib-sort").textContent = `${SORT_NAME[lib.sort]} ▾`;
+  $("lib-sort").dataset.v = lib.sort;
+  document.querySelectorAll<HTMLElement>("#sort-sheet .sort-opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === lib.sort)));
   const tags = allTags(rows).filter((t) => DEFAULT_TAGS.includes(t) || rows.some((r) => r.tags.includes(t)));
   if (lib.tag && !tags.includes(lib.tag)) lib.tag = null;
   $("lib-tags").innerHTML = [`<button type="button" class="lib-tag" data-tag="" aria-pressed="${!lib.tag}">All</button>`, ...tags.map((t) => `<button type="button" class="lib-tag" data-tag="${escapeHtml(t)}" aria-pressed="${lib.tag === t}">${escapeHtml(t)}</button>`)].join("");
@@ -327,9 +330,13 @@ function initLibrary(): void {
     save();
     renderList();
   });
-  $("lib-sort").addEventListener("change", () => {
-    lib.sort = ($("lib-sort") as HTMLSelectElement).value as Sort;
+  $("lib-sort").addEventListener("click", () => openSheet("sort-sheet"));
+  $("sort-sheet").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>(".sort-opt");
+    if (!b) return;
+    lib.sort = b.dataset.v as Sort;
     save();
+    closeSheet();
     renderList();
   });
   $("lib-tags").addEventListener("click", (e) => {

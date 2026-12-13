@@ -16,6 +16,7 @@ After that, the app shows a banner when a new version is out.
 
 **v1.1 – Talk-through lessons as steps**
 
+- v2.0.3: The library's sort choice opens a Fretline-styled sheet instead of Android's white dropdown
 - v2.0.2: Practice's highlight at the start of a round: the video now gets a 1.2 s silent run-up (was 0.6 s) so the player has settled after the jump before the first note, and the smooth clock only guesses ahead once YouTube's clock is really moving (right after a jump it says "playing" while it still buffers) and never steps back a little while playing. The test player can now buffer and stutter after a jump like the real one
 - v2.0.1: My notes scrolls with the page instead of inside its own box, so the last lines are never stuck behind the bottom bar
 - v2.0.0: **Tab library.** The Lessons page lists your lessons as songs: your own song name and artist (with a "guess from the video title" button), the teacher, tags (Learning, Want to learn, Done, and your own), and status (lines or steps done, best speed, when you last practised). Search (song, artist, teacher, tags), filter by tag, sort (recent, newest added, A–Z, most done); the choice is remembered. Each song has My notes, Practice (opens on your next line) and Details (where Remove now lives). Song details are kept with the lesson's tab data, so they sync with no SQL. **Fix notes** in My notes: tap Fix notes, tap any wrong note in your notebook (choose which one when several are played together) and correct or delete it. The page behind an open sheet no longer scrolls

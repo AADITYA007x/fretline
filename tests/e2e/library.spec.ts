@@ -68,9 +68,12 @@ test("Library: songs with status; details, tags, search, sort", async ({ page },
   await expect(page.locator("#lib-none")).toBeVisible();
   await page.fill("#lib-search", "");
   // sort A–Z: Believer (your name) before Love Story
-  await page.selectOption("#lib-sort", "az");
+  await page.click("#lib-sort");
+  await page.click('#sort-sheet .sort-opt[data-v="az"]');
   await expect(page.locator(".lib-card").first()).toHaveAttribute("data-id", "2Lq784V-KPw");
-  await page.selectOption("#lib-sort", "added");
+  await page.click("#lib-sort");
+  await expect(page.locator('#sort-sheet .sort-opt[data-v="az"]')).toHaveAttribute("aria-pressed", "true");
+  await page.click('#sort-sheet .sort-opt[data-v="added"]');
   await expect(page.locator(".lib-card").first()).toHaveAttribute("data-id", "xQeTnbcCvLQ");
   await shot(page, "66-library", info.project.name);
 
@@ -78,7 +81,7 @@ test("Library: songs with status; details, tags, search, sort", async ({ page },
   await page.reload();
   // (it comes back on the Lessons page)
   await expect(page.locator("#view-lessons")).toBeVisible();
-  await expect(page.locator("#lib-sort")).toHaveValue("added");
+  await expect(page.locator("#lib-sort")).toHaveText("Newest added ▾");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fretline:fixes:2Lq784V-KPw")!).info);
   expect(saved).toEqual({ song: "Believer", artist: "Imagine Dragons", tags: ["Learning", "fingerstyle"] });
 });
